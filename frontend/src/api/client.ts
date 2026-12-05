@@ -71,6 +71,7 @@ export interface Unknown {
   id: string; set_id: string; set_title: string | null; dj: string | null; start_ms: number; end_ms: number
   status: string; attempts: number; transforms_tried: string[]; best_fragment_ms: number | null; priority: number
   watchlist: boolean; favorite: boolean; notes: string | null; last_attempt_at: string | null
+  cluster_id: string | null; cluster_size: number
 }
 export interface Track {
   id: string; artist: string; title: string; version: string | null; label: string | null; year: number | null
@@ -121,6 +122,7 @@ export const api = {
     req<{ occurrence_id: string }>('POST', `/api/v1/sets/${setId}/occurrences`, body),
   unknowns: (setId?: string) => req<Unknown[]>('GET', `/api/v1/unknowns${setId ? `?set_id=${setId}` : ''}`),
   patchUnknown: (id: string, body: Partial<Pick<Unknown, 'notes' | 'watchlist' | 'favorite' | 'status'>>) => req<Unknown>('PATCH', `/api/v1/unknowns/${id}`, body),
+  clusterUnknowns: () => req<{ regions: number; failed: number; links: number; clusters: number; clustered_regions: number }>('POST', '/api/v1/unknowns/cluster'),
   rescanUnknown: (id: string) => req<{ job_id: string }>('POST', `/api/v1/unknowns/${id}/rescan`),
   tracks: (q?: string) => req<Track[]>('GET', `/api/v1/tracks${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   library: (q?: string) => req<{ total: number; items: { id: string; artist: string | null; title: string | null; version: string | null; label: string | null; year: number | null; bpm: number | null; key: string | null; duration_ms: number | null; path: string }[] }>('GET', `/api/v1/library${q ? `?q=${encodeURIComponent(q)}` : ''}`),

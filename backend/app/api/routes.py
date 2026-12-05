@@ -432,12 +432,13 @@ def unknown_dict(u: UnknownRegion, st: DJSet | None) -> dict:
             "start_ms": u.start_ms, "end_ms": u.end_ms, "status": u.status, "attempts": u.attempts,
             "transforms_tried": u.transforms_tried, "best_fragment_ms": u.best_fragment_ms, "priority": u.priority,
             "watchlist": u.watchlist, "favorite": u.favorite, "notes": u.notes,
-            "last_attempt_at": u.last_attempt_at.isoformat() + "Z" if u.last_attempt_at else None}
+            "last_attempt_at": u.last_attempt_at.isoformat() + "Z" if u.last_attempt_at else None,
+            "cluster_id": u.cluster_id}
 
 
 @router.get("/unknowns")
 def list_unknowns(request: Request, set_id: str | None = None, watchlist: bool | None = None,
-                  limit: int = Query(500, le=5000)):
+                  cluster_id: str | None = None, limit: int = Query(500, le=5000)):
     ctx = C(request)
     with ctx.session() as s:
         stmt = select(UnknownRegion).order_by(UnknownRegion.priority.desc()).limit(limit)
@@ -445,7 +446,24 @@ def list_unknowns(request: Request, set_id: str | None = None, watchlist: bool |
             stmt = stmt.where(UnknownRegion.set_id == set_id)
         if watchlist is not None:
             stmt = stmt.where(UnknownRegion.watchlist.is_(watchlist))
-        return [unknown_dict(u, s.get(DJSet, u.set_id)) for u in s.scalars(stmt)]
+        if cluster_id:
+            stmt = stmt.where(UnknownRegion.cluster_id == cluster_id)
+        rows = list(s.scalars(stmt))
+        sizes = dict(s.execute(select(UnknownRegion.cluster_id, func.count()).where(
+            UnknownRegion.cluster_id.is_not(None)).group_by(UnknownRegion.cluster_id)).all())
+        out = []
+        for u in rows:
+            d = unknown_dict(u, s.get(DJSet, u.set_id))
+            d["cluster_size"] = sizes.get(u.cluster_id, 1) if u.cluster_id else 1
+            out.append(d)
+        return out
+
+
+@router.post("/unknowns/cluster")
+def cluster_unknown_regions(request: Request):
+    """Group unknown regions across sets that share the same (unidentified) audio. Hint only."""
+    from app.library.clusters import cluster_unknowns
+    return cluster_unknowns(C(request))
 
 
 @router.patch("/unknowns/{uid}")

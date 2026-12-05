@@ -236,6 +236,7 @@ class UnknownRegion(Base):
     first_attempt_at: Mapped[datetime | None] = mapped_column(DateTime)
     last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime)
     is_manual: Mapped[bool] = mapped_column(Boolean, default=False)
+    cluster_id: Mapped[str | None] = mapped_column(String(32), index=True)  # cross-set "same unknown" hint
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 

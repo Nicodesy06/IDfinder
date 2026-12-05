@@ -14,7 +14,7 @@ Working local pipeline: index library → import set → Fast/Deep/Hunter scan �
 
 ## Commands
 ```
-cd backend && uv run pytest -q && uv run ruff check app tests      # 35 passed
+cd backend && uv run pytest -q && uv run ruff check app tests      # 36 passed
 cd frontend && npm run build
 cd backend && uv run python ../benchmarks/run_synthetic.py --sets 6 --out ../docs/TEST_RESULTS.md
 cd backend && uv run pyinstaller ../packaging/djih-backend.spec --noconfirm --distpath ../packaging/out --workpath ../packaging/out/build
@@ -22,7 +22,7 @@ cd desktop && npx tauri build --bundles deb,appimage
 ```
 
 ## Last results
-- pytest 35/35 pass; ruff clean; frontend build OK; Playwright smoke (incl. Settings → Connected accounts, Push to YouTube) 0 errors.
+- pytest 36/36 pass; ruff clean; frontend build OK; Playwright smoke (incl. Settings → Connected accounts, Push to YouTube) 0 errors.
 - Synthetic benchmark: fast P=1.000 R=0.714 · deep P=1.000 R=0.738 · hunter P=1.000 R=0.952 (0 FP).
 - Linux sidecar + deb launched OK.
 
@@ -34,9 +34,9 @@ cd desktop && npx tauri build --bundles deb,appimage
 ## Done this session
 - Library import (Rekordbox XML/M3U/CSV), Pre-Pool, Universal Playlists + Smart Collections, MusicBrainz enrichment, catalog links.
 - YouTube Data API destination: OAuth PKCE loopback with user's own client, keyring secrets, quota buckets (PT reset), resolver + catalog mappings, persistent push jobs (pause on quota/auth, remote verify of uncertain inserts), UI in Settings + PlaylistDetail.
+- Cross-set unknown clustering (Unknowns → Find repeats): 90 s mid-region fingerprints, library-matched 10 s chunks subtracted, strong alignment links + union-find; hint only.
 
 ## Next tasks (in order)
-1. Cross-set unknown clustering via local fingerprints of unknown regions.
-2. Scheduled watchlist rescans.
-3. Run CI on GitHub; Windows/macOS builds; installer tests.
-4. Optional: AcoustID, Panako, stems.
+1. Scheduled watchlist rescans.
+2. Run CI on GitHub; Windows/macOS builds; installer tests.
+3. Optional: AcoustID, Panako, stems.

@@ -1,27 +1,43 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Eye, RefreshCw, Star } from 'lucide-react'
+import { Eye, Layers, RefreshCw, Star } from 'lucide-react'
 import { api, fmtTime } from '../api/client'
 import { Badge, Empty, ErrorBox, PageHeader, usePoll } from '../components/ui'
 
 export default function Unknowns() {
   const [onlyWatch, setOnlyWatch] = useState(false)
+  const [onlyRepeats, setOnlyRepeats] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string>()
+  const [err, setErr] = useState<unknown>()
   const [list, error, reload] = usePoll(() => api.unknowns(), [], 0)
-  const items = (list ?? []).filter(u => !onlyWatch || u.watchlist)
+  const items = (list ?? []).filter(u => (!onlyWatch || u.watchlist) && (!onlyRepeats || u.cluster_id))
+    .sort((a, b) => onlyRepeats ? (a.cluster_id ?? '').localeCompare(b.cluster_id ?? '') : 0)
+  const clusterNo = new Map<string, number>()
+  for (const u of list ?? []) if (u.cluster_id && !clusterNo.has(u.cluster_id)) clusterNo.set(u.cluster_id, clusterNo.size + 1)
   return (
     <div>
       <PageHeader title="Unknown IDs" sub="Regions no provider could identify. Unknown ≠ unreleased."
-        actions={<label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={onlyWatch} onChange={e => setOnlyWatch(e.target.checked)} />Watchlist only</label>} />
-      <ErrorBox error={error} />
+        actions={<div className="flex items-center gap-3">
+          <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={onlyWatch} onChange={e => setOnlyWatch(e.target.checked)} />Watchlist only</label>
+          <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={onlyRepeats} onChange={e => setOnlyRepeats(e.target.checked)} />Repeats only</label>
+          <button className="btn" disabled={busy} title="Fingerprint unknown regions and group the ones that share the same audio across sets" onClick={async () => {
+            setBusy(true); setErr(undefined)
+            try { const r = await api.clusterUnknowns(); setMsg(`${r.regions} regions compared · ${r.clusters} repeated unknown(s) across ${r.clustered_regions} regions${r.failed ? ` · ${r.failed} failed to decode` : ''}`); reload() } catch (e) { setErr(e) } finally { setBusy(false) }
+          }}><Layers size={14} />{busy ? 'Comparing…' : 'Find repeats across sets'}</button>
+        </div>} />
+      <ErrorBox error={error ?? err} />
+      {msg && <div className="mb-3 text-xs text-info">{msg} — a repeat means the same unidentified audio, not an identification.</div>}
       {list && items.length === 0 && <Empty>No unknown regions.</Empty>}
       {items.length > 0 && (
         <div className="card overflow-x-auto">
           <table className="dense w-full">
-            <thead><tr><th>Set</th><th>Region</th><th>Length</th><th>Attempts</th><th>Transforms</th><th>Status</th><th>Notes</th><th></th></tr></thead>
+            <thead><tr><th>Set</th><th>Repeat</th><th>Region</th><th>Length</th><th>Attempts</th><th>Transforms</th><th>Status</th><th>Notes</th><th></th></tr></thead>
             <tbody>
               {items.map(u => (
                 <tr key={u.id}>
                   <td><Link className="hover:text-acid" to={`/sets/${u.set_id}`}>{u.set_title}</Link><div className="text-xs text-mute">{u.dj}</div></td>
+                  <td>{u.cluster_id ? <span className="rounded border border-acid/40 px-1.5 py-0.5 font-mono text-xs text-acid" title={`same audio as ${u.cluster_size - 1} other region(s)`}>#{clusterNo.get(u.cluster_id)} ×{u.cluster_size}</span> : <span className="text-mute">—</span>}</td>
                   <td className="font-mono">{fmtTime(u.start_ms)}–{fmtTime(u.end_ms)}</td>
                   <td className="font-mono">{fmtTime(u.end_ms - u.start_ms)}</td>
                   <td className="font-mono">{u.attempts}</td>

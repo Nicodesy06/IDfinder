@@ -13,9 +13,9 @@ Legend: [x] done + tested · [~] partial · [ ] not started. Evidence in docs/TE
 - [x] Minimal UI: upload, progress, results, playback (waveform + Range)
 ## 3 Hunter
 - [x] Selective pitch/tempo recovery + extend pass; channel transforms (mid/side)
-- [~] Unknown Library (notes/watchlist/favourite/status/targeted rescan) — cross-set clustering not done
+- [~] Unknown Library (notes/watchlist/favourite/status/targeted rescan) — cross-set clustering done (hint only)
 - [x] Manual corrections preserved across rescans
-- [ ] Cross-set index / unknown clustering · [ ] scheduled watchlist rescans · [ ] Panako (optional) · [ ] stems (optional)
+- [x] Cross-set index / unknown clustering · [ ] scheduled watchlist rescans · [ ] Panako (optional) · [ ] stems (optional)
 ## 4 Digging
 - [~] Global Discovery Library (plays, distinct DJs, owned vs new) · [ ] MusicBrainz metadata · [ ] version resolver
 - [x] Rekordbox XML / M3U / CSV import · [x] Pre-Pool · [x] exports TXT/CSV/JSON/MD/CUE/M3U8/YouTube
