@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -145,7 +146,9 @@ async def upload_set(request: Request, file: UploadFile, title: str | None = Non
     name = Path(file.filename or "upload").name
     if Path(name).suffix.lower() not in ALLOWED_EXTS:
         raise err(415, "unsupported_type", f"unsupported file type {Path(name).suffix}")
-    tmp = Path(tempfile.mkstemp(dir=ctx.settings.tmp_dir, suffix=Path(name).suffix.lower())[1])
+    fd, tmp_name = tempfile.mkstemp(dir=ctx.settings.tmp_dir, suffix=Path(name).suffix.lower())
+    os.close(fd)  # reopened below; an open handle blocks rename/unlink on Windows
+    tmp = Path(tmp_name)
     size = 0
     try:
         with tmp.open("wb") as f:
