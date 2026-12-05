@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class ScanRequest(BaseModel):
+    mode: Literal["fast", "deep", "hunter"] = "deep"
+    providers: list[str] | None = None
+
+
+class ImportPathRequest(BaseModel):
+    path: str = Field(min_length=1, max_length=4096)
+    title: str | None = Field(default=None, max_length=500)
+    dj: str | None = Field(default=None, max_length=300)
+    copy_file: bool = True
+
+
+class ImportUrlRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=2048)
+
+
+class IndexRequest(BaseModel):
+    paths: list[str] = Field(min_length=1, max_length=100)
+
+
+class CorrectionRequest(BaseModel):
+    action: Literal["confirm", "reject", "edit"]
+    artist: str | None = Field(default=None, max_length=500)
+    title: str | None = Field(default=None, max_length=500)
+    version: str | None = Field(default=None, max_length=300)
+    version_verified: bool | None = None
+
+
+class ManualOccurrenceRequest(BaseModel):
+    start_ms: int = Field(ge=0)
+    end_ms: int = Field(gt=0)
+    artist: str = Field(min_length=1, max_length=500)
+    title: str = Field(min_length=1, max_length=500)
+    version: str | None = Field(default=None, max_length=300)
+
+
+class UnknownPatch(BaseModel):
+    notes: str | None = Field(default=None, max_length=10_000)
+    watchlist: bool | None = None
+    favorite: bool | None = None
+    status: Literal["unresolved", "possible_alternate_version", "possible_unreleased", "verified_unreleased"] | None = None
+
+
+class ProviderSettingsPatch(BaseModel):
+    name: Literal["local", "shazam"]
+    enabled: bool | None = None
+    accepted_terms: bool | None = None
+    min_interval_s: float | None = Field(default=None, ge=3.0, le=120.0)

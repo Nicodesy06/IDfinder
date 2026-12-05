@@ -72,7 +72,7 @@ class ScanEngine:
         self.worker_id = worker_id
 
     # ------------------------------------------------------------------ main loop
-    async def run_job(self, job_id: str, max_windows: int | None = None) -> str:
+    async def run_job(self, job_id: str, max_windows: int | None = None, should_stop=None) -> str:
         processed = 0
         with self.ctx.session() as s:
             job = s.get(ScanJob, job_id)
@@ -122,7 +122,7 @@ class ScanEngine:
                         job.pass_index += 1
                         continue
                     wid = w.id
-                if max_windows is not None and processed >= max_windows:
+                if (max_windows is not None and processed >= max_windows) or (should_stop and should_stop()):
                     raise JobInterrupted()
                 outcome = await self._process_window(job_id, wid)
                 processed += 1
@@ -172,8 +172,9 @@ class ScanEngine:
             win = caps.preferred_window_ms
             ext_left = max(0, job.external_budget - job.external_used) if caps.external else 10_000
             queried = self._queried_starts(s, job, pname)
+            focus = (job.options or {}).get("focus")
             if pass_name == "coarse":
-                specs = planner.coarse_windows(dur, win, cfg["step_ms"])
+                specs = planner.coarse_windows(dur, win, cfg["gap_spacing_ms"] if focus else cfg["step_ms"])
             elif pass_name == "gap":
                 specs = planner.gap_windows(regions, queried, win, cfg["gap_spacing_ms"], dur,
                                             budget=min(ext_left, 400))
@@ -198,6 +199,9 @@ class ScanEngine:
                 specs = planner.recheck_windows(spans, queried, win, dur, budget=min(ext_left, 40))
             else:
                 specs = []
+            if focus:  # targeted rescan of one region (Unknown ID Library)
+                fa, fb = int(focus[0]), int(focus[1])
+                specs = [sp for sp in specs if fa - win <= sp.start_ms <= fb]
             existing = set(s.execute(select(ScanWindow.start_ms, ScanWindow.duration_ms, ScanWindow.transform)
                                      .where(ScanWindow.job_id == job.id, ScanWindow.provider == pname)).all())
             for sp in specs:
