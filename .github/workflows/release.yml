@@ -7,7 +7,7 @@ on:
     tags: ["v*"]
     # also build (artifacts only, no release) when packaging changes on any branch
     branches: ["**"]
-    paths: ["desktop/**", "packaging/**", ".github/workflows/release.yml"]
+    paths: ["desktop/**", "packaging/**", "frontend/**", "backend/**", "scripts/**", ".github/workflows/release.yml"]
 permissions:
   contents: write
 jobs:

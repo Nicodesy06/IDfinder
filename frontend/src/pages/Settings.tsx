@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react'
 import { accApi, api } from '../api/client'
 import { Badge, ErrorBox, PageHeader, usePoll } from '../components/ui'
+import { askConfirm } from '../components/Dialog'
 
 export default function Settings() {
   const [st, error, reload] = usePoll(() => api.status(), [])
@@ -25,8 +26,8 @@ export default function Settings() {
             </div>
             {p.name === 'shazam' ? (
               p.enabled ? <button className="btn" onClick={() => toggle('shazam', false)}>Disable</button>
-                : <button className="btn" disabled={p.state === 'not_installed'} onClick={() => {
-                  if (window.confirm('ShazamIO uses an unofficial endpoint. Access and permission are NOT guaranteed and may violate the service terms. Enable only if the applicable conditions allow your use. Continue?')) void toggle('shazam', true, true)
+                : <button className="btn" disabled={p.state === 'not_installed'} onClick={async () => {
+                  if (await askConfirm('ShazamIO uses an unofficial endpoint. Access and permission are NOT guaranteed and may violate the service terms.\n\nAudio excerpts (12 s) are sent over the network. Enable only if the applicable conditions allow your use.', 'Enable ShazamIO')) void toggle('shazam', true, true)
                 }}>Enable (opt-in)</button>
             ) : <button className="btn" onClick={() => toggle(p.name, !p.enabled)}>{p.enabled ? 'Disable' : 'Enable'}</button>}
           </div>

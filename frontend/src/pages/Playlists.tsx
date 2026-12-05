@@ -4,6 +4,7 @@ import { ArrowUp, Copy, Download, Snowflake, Trash2, X } from 'lucide-react'
 import { fmtTime, plApi, type Rule } from '../api/client'
 import { Badge, Empty, ErrorBox, PageHeader, usePoll } from '../components/ui'
 import { YouTubePush } from '../components/YouTubePush'
+import { askConfirm, askText } from '../components/Dialog'
 
 const FMT = [['txt', 'TXT'], ['csv', 'CSV'], ['soundiiz', 'Soundiiz (200/block)'], ['m3u8', 'M3U8 (owned files)'], ['json', 'JSON']]
 
@@ -16,7 +17,7 @@ export function PlaylistsIndex({ smart }: { smart?: boolean }) {
       <PageHeader title={smart ? 'Smart Collections' : 'Universal Playlists'}
         sub={smart ? 'Rule-based, always up to date. Freeze to get a static playlist.' : 'Platform-independent playlists (10,000+ items, unknown IDs included). Export to Soundiiz/CSV/M3U8.'}
         actions={<button className="btn btn-primary" onClick={async () => {
-          const name = window.prompt(smart ? 'Collection name' : 'Playlist name')
+          const name = await askText(smart ? 'Collection name' : 'Playlist name')
           if (!name) return
           const p = await plApi.create(smart ? { name, kind: 'smart', rules: { op: 'and', rules: [{ field: 'status', cmp: 'in', value: ['confirmed', 'manual'] }] } } : { name })
           nav(`/${smart ? 'collections' : 'playlists'}/${p.id}`)
@@ -28,7 +29,7 @@ export function PlaylistsIndex({ smart }: { smart?: boolean }) {
           <div key={l.id} className="card flex items-center justify-between p-3">
             <Link to={`/${smart ? 'collections' : 'playlists'}/${l.id}`} className="font-semibold hover:text-acid">{l.name}</Link>
             <div className="flex items-center gap-2 text-sm text-mute">{l.items != null && <span className="font-mono">{l.items} items</span>}
-              <button className="btn btn-ghost" title="Delete (internal only)" onClick={async () => { if (window.confirm(`Delete "${l.name}"? Only the internal playlist is removed.`)) { await plApi.remove(l.id); reload() } }}><Trash2 size={14} /></button></div>
+              <button className="btn btn-ghost" title="Delete (internal only)" onClick={async () => { if (await askConfirm(`Delete "${l.name}"? Only the internal playlist is removed.`, 'Delete')) { await plApi.remove(l.id); reload() } }}><Trash2 size={14} /></button></div>
           </div>
         ))}
       </div>

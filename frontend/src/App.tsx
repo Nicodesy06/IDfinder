@@ -11,6 +11,7 @@ import Unknowns from './pages/Unknowns'
 import Library from './pages/Library'
 import Settings from './pages/Settings'
 import { PlaylistDetail, PlaylistsIndex } from './pages/Playlists'
+import { DialogHost } from './components/Dialog'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -66,6 +67,7 @@ export default function App() {
               <Route path="/collections/:id" element={<PlaylistDetail />} />
               <Route path="/settings" element={<Settings />} />
             </Routes>
+            <DialogHost />
           </div>
         </main>
       </div>

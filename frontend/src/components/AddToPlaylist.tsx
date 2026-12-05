@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ListPlus } from 'lucide-react'
 import { plApi } from '../api/client'
 import { usePoll } from './ui'
+import { askText } from './Dialog'
 
 /** Adds recordings or a whole set to an existing or new Universal Playlist. */
 export function AddToPlaylist({ recordingIds, setId, label = 'Add to playlist' }: { recordingIds?: string[]; setId?: string; label?: string }) {
@@ -23,7 +24,7 @@ export function AddToPlaylist({ recordingIds, setId, label = 'Add to playlist' }
             <button key={l.id} className="block w-full truncate rounded px-2 py-1 text-left text-sm hover:bg-panel2" onClick={() => add(l.id)}>{l.name} <span className="text-mute">({l.items})</span></button>
           ))}
           <button className="block w-full rounded px-2 py-1 text-left text-sm text-acid hover:bg-panel2" onClick={async () => {
-            const name = window.prompt('New playlist name')
+            const name = await askText('New playlist name')
             if (name) { const p = await plApi.create({ name }); reload(); await add(p.id) }
           }}>+ New playlist…</button>
         </div>
