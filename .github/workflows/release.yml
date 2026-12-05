@@ -20,7 +20,7 @@ jobs:
             bundles: deb,appimage
           - os: windows-latest
             bundles: nsis,msi
-          - os: macos-14       # Apple Silicon (arm64)
+          - os: macos-latest   # Apple Silicon (arm64)
             bundles: app,dmg
     runs-on: ${{ matrix.os }}
     steps:
@@ -32,9 +32,14 @@ jobs:
       - name: Linux deps
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf ffmpeg
+      - name: FFmpeg (macOS system build for tests)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
       - name: FFmpeg (LGPL build) for bundling
         shell: bash
-        run: python3 scripts/fetch_ffmpeg.py packaging/ffmpeg
+        run: |
+          python3 scripts/fetch_ffmpeg.py packaging/ffmpeg
+          echo "$GITHUB_WORKSPACE/packaging/ffmpeg" >> "$GITHUB_PATH"   # tests use the bundled binaries
       - name: Frontend
         working-directory: frontend
         run: npm ci && npm run build

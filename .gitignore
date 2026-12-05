@@ -28,3 +28,4 @@ desktop/src-tauri/gen/
 packaging/out/
 *.spec.bak
 packaging/ffmpeg/
+!desktop/dist/
