@@ -1,5 +1,5 @@
 # Known limitations (0.1.0)
-- **No global catalog**: recognition is limited to your indexed library unless you opt into the experimental ShazamIO adapter. The global-recognition requirement is therefore **not met** by an authorised free provider.
+- **No global catalog**: recognition is limited to your indexed library unless you opt into the experimental ShazamIO adapter (bundled, disabled by default). The global-recognition requirement is therefore **not met** by an authorised free provider.
 - Recognition quality numbers come from synthetic fixtures (`backend/tests/synth.py`), not real DJ sets. No real-set benchmark with ground truth has been run yet.
 - Key-locked tempo changes (time-stretch without pitch change) are not specifically handled; resample-style pitch changes are.
 - YouTube/SoundCloud links are stored as metadata only; audio must be supplied as a file.

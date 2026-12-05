@@ -61,7 +61,8 @@ jobs:
           uv sync --frozen
           uv run pytest -q -m "not slow"
           uv run pyinstaller ../packaging/djih-backend.spec --noconfirm --distpath ../packaging/out --workpath ../packaging/out/build
-          ../packaging/out/djih-backend/djih-backend --health
+          ../packaging/out/djih-backend/djih-backend --health | tee health.json
+          grep -q '"shazamio": "installed"' health.json   # experimental provider bundled (still opt-in)
       - name: Desktop bundle
         working-directory: desktop
         shell: bash

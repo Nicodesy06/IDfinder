@@ -22,6 +22,8 @@ def cmd_health(_a) -> int:
 
     info = {"ok": True, "version": __version__, "python": sys.version.split()[0],
             "ffmpeg": tool_version("ffmpeg"), "ffprobe": tool_version("ffprobe")}
+    from app.recognition.shazam_provider import ShazamIOProvider
+    info["shazamio"] = ShazamIOProvider.available()[1]  # optional, opt-in provider; not required
     if any(str(info[t]).startswith("unavailable") for t in ("ffmpeg", "ffprobe")):
         info["ok"] = False  # the app cannot decode audio without them
     try:

@@ -3,7 +3,7 @@
 #   cd backend && uv run pyinstaller ../packaging/djih-backend.spec --noconfirm --distpath ../packaging/out
 import os
 from pathlib import Path
-from PyInstaller.utils.hooks import collect_submodules, collect_data_files
+from PyInstaller.utils.hooks import collect_all, collect_submodules, collect_data_files
 
 ROOT = Path(SPECPATH).parent
 BACKEND = ROOT / "backend"
@@ -23,6 +23,12 @@ if ff.is_dir():
             binaries.append((str(f), "bin"))
 
 hidden = collect_submodules("app") + collect_submodules("uvicorn") + ["sqlalchemy.dialects.sqlite"]
+# Experimental ShazamIO provider: shipped but disabled until the user opts in (Settings).
+for pkg in ("shazamio", "shazamio_core"):
+    d, b, h = collect_all(pkg)
+    datas += d
+    binaries += b
+    hidden += h
 
 a = Analysis([str(BACKEND / "app" / "__main__.py")], pathex=[str(BACKEND)], binaries=binaries, datas=datas,
              hiddenimports=hidden, excludes=["tkinter", "matplotlib", "pytest", "IPython"], noarchive=False)

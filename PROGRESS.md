@@ -29,7 +29,7 @@ cd desktop && npx tauri build --bundles deb,appimage
 - Release build (run 47477412267, artifacts only, no release): Linux deb+AppImage, Windows NSIS+MSI, macOS app+dmg all built with bundled sidecar; SHA256SUMS per OS.
 
 ## Blockers / decisions
-- No authorised free global recognition catalog: local library engine only; ShazamIO adapter opt-in/experimental, not installed.
+- No authorised free global recognition catalog: local library engine only; ShazamIO adapter bundled in installers (user request), experimental, disabled until opt-in.
 - Local FFmpeg bundle download blocked in this environment (CI script prepared, unverified).
 - Action SHAs not pinned (session GitHub scope is this repo only).
 
