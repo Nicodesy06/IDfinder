@@ -4,6 +4,7 @@ import { Check, Download, Pencil, Play, Plus, RefreshCw, X } from 'lucide-react'
 import { api, fmtTime, type Evidence, type Row } from '../api/client'
 import { JobProgress } from '../components/JobProgress'
 import { Player, type PlayerHandle } from '../components/Player'
+import { AddToPlaylist } from '../components/AddToPlaylist'
 import { Badge, ErrorBox, PageHeader, usePoll } from '../components/ui'
 
 const EXPORTS = ['txt', 'youtube', 'csv', 'json', 'md', 'cue', 'm3u8', 'soundiiz']
@@ -41,6 +42,7 @@ export default function SetDetail() {
         actions={<>
           <button className="btn" disabled={!!running} onClick={() => rescan('deep')}><RefreshCw size={14} />Deep rescan</button>
           <button className="btn" disabled={!!running} onClick={() => rescan('hunter')}><RefreshCw size={14} />Hunter</button>
+          <AddToPlaylist setId={id} label="Set → playlist" />
           <details className="relative">
             <summary className="btn cursor-pointer list-none"><Download size={14} />Export</summary>
             <div className="absolute right-0 z-20 mt-1 w-40 rounded-md border border-line bg-panel p-1 shadow-xl">

@@ -133,6 +133,9 @@ def cmd_backup(a) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import os
+
+    os.environ.setdefault("OTEL_SDK_DISABLED", "true")  # no telemetry, ever (defence in depth)
     argv = sys.argv[1:] if argv is None else argv
     if "--health" in argv:
         return cmd_health(None)

@@ -66,7 +66,29 @@ def migrate(url: str) -> None:
     cfg.set_main_option("script_location", str(here / "migrations"))
     cfg.set_main_option("sqlalchemy.url", url)
     cfg.attributes["configure_logger"] = False
+    _backup_before_upgrade(url, cfg)
     command.upgrade(cfg, "head")
+
+
+def _backup_before_upgrade(url: str, cfg) -> None:
+    """If an existing DB is behind head, take a consistent backup first."""
+    from datetime import UTC, datetime
+
+    from alembic.runtime.migration import MigrationContext
+    from alembic.script import ScriptDirectory
+
+    if not url.startswith("sqlite:///"):
+        return
+    db = Path(url.removeprefix("sqlite:///"))
+    if not db.exists() or db.stat().st_size == 0:
+        return
+    head = ScriptDirectory.from_config(cfg).get_current_head()
+    eng = get_engine(url)
+    with eng.connect() as conn:
+        current = MigrationContext.configure(conn).get_current_revision()
+    if current and current != head:
+        dest = db.parent / "backups" / f"pre-migrate-{current}-{datetime.now(UTC):%Y%m%d-%H%M%S}.sqlite3"
+        backup_sqlite(db, dest)
 
 
 def backup_sqlite(db_path: Path, dest: Path) -> Path:

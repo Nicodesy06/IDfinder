@@ -75,7 +75,7 @@ export interface Unknown {
 export interface Track {
   id: string; artist: string; title: string; version: string | null; label: string | null; year: number | null
   bpm: number | null; key: string | null; plays: number; djs: number; favorite: boolean; owned: boolean
-  first_seen: string; last_seen: string
+  prepool: boolean; library_status: string | null; status: string | null; first_seen: string; last_seen: string
 }
 export interface ProviderStatus {
   name: string; label: string; state: string; external: boolean; enabled: boolean; accepted_terms?: boolean; detail: string
@@ -129,6 +129,29 @@ export const api = {
   backup: () => req<{ path: string; size: number }>('POST', '/api/v1/maintenance/backup'),
   diagnostics: () => req<Record<string, string | number>>('GET', '/api/v1/maintenance/diagnostics'),
   exportUrl: (id: string, fmt: string) => mediaUrl(`/api/v1/sets/${id}/export?format=${fmt}`),
+}
+
+export interface Playlist { id: string; name: string; description: string | null; kind: 'manual' | 'smart'; rules: Rule; items: number | null; created_at: string; updated_at: string }
+export type Rule = { op?: 'and' | 'or'; rules?: Rule[]; not?: Rule; field?: string; cmp?: string; value?: unknown }
+export interface PlItem { id: string | null; position: number; kind: 'track' | 'unknown'; recording_id?: string; artist: string; title: string; version?: string | null
+  label?: string | null; bpm?: number | null; year?: number | null; status?: string | null; owned?: boolean; plays?: number; library_status?: string; timestamp_ms?: number | null; set_id?: string | null }
+
+export const plApi = {
+  list: () => req<Playlist[]>('GET', '/api/v1/playlists'),
+  create: (body: { name: string; kind?: 'manual' | 'smart'; rules?: Rule; description?: string }) => req<Playlist>('POST', '/api/v1/playlists', body),
+  patch: (id: string, body: { name?: string; rules?: Rule }) => req<Playlist>('PATCH', `/api/v1/playlists/${id}`, body),
+  remove: (id: string) => req<{ ok: boolean }>('DELETE', `/api/v1/playlists/${id}`),
+  items: (id: string, offset = 0, limit = 500) => req<{ total: number; items: PlItem[] }>('GET', `/api/v1/playlists/${id}/items?offset=${offset}&limit=${limit}`),
+  add: (id: string, body: { recording_ids?: string[]; set_id?: string; statuses?: string[]; dedupe?: boolean }) => req<{ added: number; duplicates_skipped: number }>('POST', `/api/v1/playlists/${id}/items`, body),
+  move: (id: string, item_id: string, after_item_id: string | null) => req<{ ok: boolean }>('POST', `/api/v1/playlists/${id}/move`, { item_id, after_item_id }),
+  removeItem: (id: string, item: string) => req<{ ok: boolean }>('DELETE', `/api/v1/playlists/${id}/items/${item}`),
+  dedupe: (id: string) => req<{ removed: number }>('POST', `/api/v1/playlists/${id}/dedupe`),
+  freeze: (id: string) => req<Playlist>('POST', `/api/v1/playlists/${id}/freeze`),
+  preview: (id: string) => req<Record<string, number>>('GET', `/api/v1/playlists/${id}/preview`),
+  smartPreview: (rules: Rule) => req<{ total: number; items: PlItem[] }>('POST', '/api/v1/smart/preview?limit=100', { rules }),
+  exportUrl: (id: string, fmt: string) => mediaUrl(`/api/v1/playlists/${id}/export?format=${fmt}`),
+  patchTrack: (id: string, body: { favorite?: boolean; prepool?: boolean; reviewed?: boolean }) => req<unknown>('PATCH', `/api/v1/tracks/${id}`, body),
+  importList: (file: File, fingerprint: boolean) => { const fd = new FormData(); fd.append('file', file); return req<{ added: number; skipped: number; fingerprinted: number; total: number }>('POST', `/api/v1/library/import-list?fingerprint=${fingerprint}`, fd) },
 }
 
 export const fmtTime = (ms: number | null | undefined) => {

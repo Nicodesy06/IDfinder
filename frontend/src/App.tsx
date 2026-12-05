@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
-import { Disc3, HelpCircle, LayoutDashboard, ListMusic, Library as LibIcon, ListOrdered, Menu, PlusCircle, Settings as Cog, Sparkles } from 'lucide-react'
+import { Disc3, HelpCircle, LayoutDashboard, ListMusic, Library as LibIcon, ListOrdered, ListVideo, Menu, PlusCircle, Settings as Cog, Sparkles, Wand2 } from 'lucide-react'
 import Dashboard from './pages/Dashboard'
 import NewScan from './pages/NewScan'
 import Queue from './pages/Queue'
@@ -10,6 +10,7 @@ import Tracks from './pages/Tracks'
 import Unknowns from './pages/Unknowns'
 import Library from './pages/Library'
 import Settings from './pages/Settings'
+import { PlaylistDetail, PlaylistsIndex } from './pages/Playlists'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -18,6 +19,8 @@ const NAV = [
   { to: '/sets', label: 'DJ Sets', icon: Disc3 },
   { to: '/tracks', label: 'All Tracks', icon: Sparkles },
   { to: '/unknowns', label: 'Unknown IDs', icon: HelpCircle },
+  { to: '/playlists', label: 'Universal Playlists', icon: ListVideo },
+  { to: '/collections', label: 'Smart Collections', icon: Wand2 },
   { to: '/library', label: 'Music Library', icon: LibIcon },
   { to: '/settings', label: 'Settings', icon: Cog },
 ]
@@ -57,6 +60,10 @@ export default function App() {
               <Route path="/tracks" element={<Tracks />} />
               <Route path="/unknowns" element={<Unknowns />} />
               <Route path="/library" element={<Library />} />
+              <Route path="/playlists" element={<PlaylistsIndex />} />
+              <Route path="/playlists/:id" element={<PlaylistDetail />} />
+              <Route path="/collections" element={<PlaylistsIndex smart />} />
+              <Route path="/collections/:id" element={<PlaylistDetail />} />
               <Route path="/settings" element={<Settings />} />
             </Routes>
           </div>

@@ -168,6 +168,9 @@ class Recording(Base):
     links: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     provenance: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # field -> source
     favorite: Mapped[bool] = mapped_column(Boolean, default=False)
+    prepool: Mapped[bool] = mapped_column(Boolean, default=False)  # non-destructive blacklist
+    reviewed: Mapped[bool] = mapped_column(Boolean, default=False)
+    tags: Mapped[list[Any]] = mapped_column(JSON, default=list)
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
@@ -276,3 +279,32 @@ class SettingKV(Base):
     key: Mapped[str] = mapped_column(String(128), primary_key=True)
     value: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class Playlist(Base):
+    """Universal Playlist (platform independent) or Smart Collection (kind='smart', rules evaluated live)."""
+
+    __tablename__ = "playlists"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(16), default="manual")  # manual | smart
+    rules: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class PlaylistItem(Base):
+    __tablename__ = "playlist_items"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    playlist_id: Mapped[str] = mapped_column(ForeignKey("playlists.id", ondelete="CASCADE"))
+    position: Mapped[float] = mapped_column(Float)  # sparse ordering; renumbered on demand
+    recording_id: Mapped[str | None] = mapped_column(ForeignKey("recordings.id"))
+    unknown_id: Mapped[str | None] = mapped_column(ForeignKey("unknown_regions.id"))
+    set_id: Mapped[str | None] = mapped_column(ForeignKey("dj_sets.id"))
+    timestamp_ms: Mapped[int | None] = mapped_column(Integer)
+    preferred_version: Mapped[str | None] = mapped_column(Text)  # e.g. prefer Extended for playlists
+    note: Mapped[str | None] = mapped_column(Text)
+    mappings: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # provider -> {id, status, checked_at}
+    added_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    __table_args__ = (Index("ix_pli_order", "playlist_id", "position"),)

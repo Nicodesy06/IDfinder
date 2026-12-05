@@ -87,8 +87,10 @@ def create_app(ctx: AppContext | None = None, start_worker: bool | None = None) 
         check_token(request, ctx.settings.auth_token)
 
     from app.api.routes import router
+    from app.api.routes_playlists import router as pl_router
 
     app.include_router(router, prefix="/api/v1", dependencies=[Depends(auth)])
+    app.include_router(pl_router, prefix="/api/v1", dependencies=[Depends(auth)])
 
     fe = _frontend_dir()
     if fe:

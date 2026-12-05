@@ -53,3 +53,41 @@ class ProviderSettingsPatch(BaseModel):
     enabled: bool | None = None
     accepted_terms: bool | None = None
     min_interval_s: float | None = Field(default=None, ge=3.0, le=120.0)
+
+
+class PlaylistCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=300)
+    description: str | None = Field(default=None, max_length=5000)
+    kind: Literal["manual", "smart"] = "manual"
+    rules: dict | None = None
+
+
+class PlaylistPatch(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=300)
+    description: str | None = Field(default=None, max_length=5000)
+    rules: dict | None = None
+
+
+class PlaylistAdd(BaseModel):
+    recording_ids: list[str] | None = Field(default=None, max_length=20_000)
+    unknown_ids: list[str] | None = Field(default=None, max_length=5_000)
+    set_id: str | None = None
+    statuses: list[Literal["confirmed", "likely", "manual", "possible", "conflict", "unknown"]] | None = None
+    dedupe: bool = True
+
+
+class PlaylistMove(BaseModel):
+    item_id: str
+    after_item_id: str | None = None
+
+
+class SmartPreview(BaseModel):
+    rules: dict
+
+
+class TrackPatch(BaseModel):
+    favorite: bool | None = None
+    prepool: bool | None = None
+    reviewed: bool | None = None
+    tags: list[str] | None = Field(default=None, max_length=50)
+    notes: str | None = Field(default=None, max_length=10_000)

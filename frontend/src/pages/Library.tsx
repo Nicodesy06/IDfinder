@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FolderSearch } from 'lucide-react'
-import { api, fmtTime } from '../api/client'
+import { api, fmtTime, plApi } from '../api/client'
 import { Empty, ErrorBox, PageHeader, usePoll } from '../components/ui'
 
 export default function Library() {
@@ -10,6 +10,7 @@ export default function Library() {
   const [busy, setBusy] = useState(false)
   const [res, setRes] = useState<string>()
   const [err, setErr] = useState<unknown>()
+  const [fp, setFp] = useState(false)
   const run = async () => {
     setBusy(true); setErr(undefined); setRes(undefined)
     try {
@@ -26,6 +27,17 @@ export default function Library() {
         <textarea className="input h-20 font-mono" value={paths} onChange={e => setPaths(e.target.value)} placeholder="/Users/me/Music/DJ" />
         <div className="flex items-center gap-3"><button className="btn btn-primary" disabled={busy || !paths.trim()} onClick={run}><FolderSearch size={14} />{busy ? 'Indexing…' : 'Index'}</button>{res && <span className="text-sm text-ok">{res}</span>}</div>
         <ErrorBox error={err} />
+      </div>
+      <div className="card mb-5 space-y-2 p-4">
+        <div className="label">Import a list: Rekordbox XML export, M3U/M3U8 or CSV (read-only; Rekordbox's database is never modified)</div>
+        <div className="flex flex-wrap items-center gap-3">
+          <input type="file" accept=".xml,.m3u,.m3u8,.csv" onChange={async e => {
+            const f = e.target.files?.[0]; if (!f) return
+            setErr(undefined)
+            try { const r = await plApi.importList(f, fp); setRes(`List: added ${r.added}/${r.total}, already present ${r.skipped}, fingerprinted ${r.fingerprinted}`); reload() } catch (x) { setErr(x) }
+          }} />
+          <label className="flex items-center gap-1.5 text-sm text-mute"><input type="checkbox" checked={fp} onChange={e => setFp(e.target.checked)} />also fingerprint files that exist on disk</label>
+        </div>
       </div>
       <div className="mb-2"><input className="input !w-64" placeholder="Search library" value={q} onChange={e => setQ(e.target.value)} /></div>
       <ErrorBox error={error} />

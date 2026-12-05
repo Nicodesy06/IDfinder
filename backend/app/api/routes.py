@@ -516,12 +516,17 @@ def tracks(request: Request, q: str | None = None, limit: int = Query(500, le=10
             occ, occ.c.recording_id == Recording.id).order_by(occ.c.plays.desc(), Recording.artist)
         if q:
             stmt = stmt.where(Recording.artist.ilike(f"%{q}%") | Recording.title.ilike(f"%{q}%"))
-        owned = set(s.scalars(select(MusicLibraryEntry.recording_id)))
+        from app.playlists.service import track_facts
+
+        page = s.execute(stmt.limit(limit).offset(offset)).all()
+        facts = track_facts(s, [r.id for r, *_ in page])
         out = []
-        for r, plays, djs, fs, ls in s.execute(stmt.limit(limit).offset(offset)):
+        for r, plays, djs, fs, ls in page:
+            f = facts.get(r.id, {})
             out.append({"id": r.id, "artist": r.artist, "title": r.title, "version": r.version, "label": r.label,
                         "year": r.year, "bpm": r.bpm, "key": r.key, "plays": plays, "djs": djs,
-                        "favorite": r.favorite, "owned": r.id in owned,
+                        "favorite": r.favorite, "owned": f.get("owned", False), "prepool": r.prepool,
+                        "library_status": f.get("library_status"), "status": f.get("status"),
                         "first_seen": fs.isoformat() + "Z", "last_seen": ls.isoformat() + "Z"})
         return out
 
