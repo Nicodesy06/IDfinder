@@ -7,17 +7,36 @@ permissions:
   contents: read
 jobs:
   backend:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install FFmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: Install FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
       - uses: astral-sh/setup-uv@v7
       - name: Lint & test
         working-directory: backend
+        shell: bash
         run: |
           uv sync --frozen
           uv run ruff check app tests
           uv run pytest -q
+      - name: Build sidecar and run health check
+        working-directory: backend
+        shell: bash
+        run: |
+          uv run pyinstaller ../packaging/djih-backend.spec --noconfirm --distpath ../packaging/out --workpath ../packaging/out/build
+          DJIH_DATA_DIR="$RUNNER_TEMP/djih data è" ../packaging/out/djih-backend/djih-backend --health
   frontend:
     runs-on: ubuntu-24.04
     steps:
