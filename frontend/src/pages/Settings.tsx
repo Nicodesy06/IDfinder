@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { api } from '../api/client'
+import { accApi, api } from '../api/client'
 import { Badge, ErrorBox, PageHeader, usePoll } from '../components/ui'
 
 export default function Settings() {
@@ -32,8 +32,8 @@ export default function Settings() {
           </div>
         ))}
       </div>
-      <h2 className="label mb-2 mt-6">Playlist destinations</h2>
-      <div className="card p-4 text-sm text-mute">Soundiiz-compatible TXT export is available from each set (Export → Soundiiz TXT, blocks of 200). YouTube (official API, OAuth) is not configured yet.</div>
+      <h2 className="label mb-2 mt-6">Connected accounts</h2>
+      <Accounts />
       <h2 className="label mb-2 mt-6">Maintenance</h2>
       <div className="card space-y-2 p-4 text-sm">
         <button className="btn" onClick={async () => { const b = await api.backup(); setMsg(`Backup written: ${b.path}`) }}>Backup database now</button>
@@ -43,6 +43,37 @@ export default function Settings() {
           {diag && Object.entries(diag).map(([k, v]) => <Fragment key={k}><span className="text-mute">{k}</span><span className="break-all">{String(v)}</span></Fragment>)}
         </div>
       </div>
+    </div>
+  )
+}
+
+function Accounts() {
+  const [acc, error, reload] = usePoll(() => accApi.accounts(), [])
+  const [cid, setCid] = useState(''), [cs, setCs] = useState('')
+  const [msg, setMsg] = useState<string>()
+  const yt = acc?.youtube
+  return (
+    <div className="space-y-2">
+      <ErrorBox error={error} />
+      <div className="card space-y-2 p-4 text-sm">
+        <div className="flex items-center gap-2 font-semibold">YouTube (official Data API) {yt && <Badge status={yt.state === 'ready' ? 'ready' : yt.state === 'auth_required' ? 'experimental' : 'not_installed'}>{yt.state.replace('_', ' ')}</Badge>}</div>
+        <div className="text-xs text-mute">{yt?.note} Playlists are created private by default. Secrets are stored in: {acc?.secret_store}.</div>
+        {yt && <div className="font-mono text-xs text-mute">quota today (PT): search {String(yt.quota.search_used)}/{String(yt.quota.search_limit)} · units {String(yt.quota.units_used)}/{String(yt.quota.units_limit)}</div>}
+        {yt && !yt.configured && (
+          <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+            <input className="input" placeholder="OAuth client ID (Desktop app)" value={cid} onChange={e => setCid(e.target.value)} />
+            <input className="input" type="password" placeholder="client secret (if issued)" value={cs} onChange={e => setCs(e.target.value)} />
+            <button className="btn" disabled={cid.length < 10} onClick={async () => { await accApi.setClient(cid, cs); setCid(''); setCs(''); reload() }}>Save</button>
+          </div>
+        )}
+        <div className="flex gap-2">
+          {yt?.configured && !yt.connected && <button className="btn btn-primary" onClick={async () => { const r = await accApi.connect(); if (!r.opened_browser) window.open(r.auth_url, '_blank', 'noopener'); setMsg('Complete the Google consent in your browser, then come back here.') }}>Connect</button>}
+          {yt?.connected && <button className="btn" onClick={async () => { await accApi.disconnect(); reload() }}>Disconnect</button>}
+          {yt?.configured && <button className="btn btn-ghost" onClick={reload}>Refresh status</button>}
+        </div>
+        {msg && <div className="text-xs text-info">{msg}</div>}
+      </div>
+      <div className="card p-4 text-xs text-mute">Spotify: subscription required (Development Mode needs the app owner's Premium) · SoundCloud: new API apps require Artist Pro · Soundiiz: export only (TXT/CSV, ≤200 tracks per transfer) · Apple Music / Deezer: links and exports only.</div>
     </div>
   )
 }

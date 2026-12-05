@@ -63,11 +63,41 @@ class Worker:
     def start(self) -> None:
         self._thread = threading.Thread(target=self._loop, name="djih-worker", daemon=True)
         self._thread.start()
+        self._pthread = threading.Thread(target=self._ploop, name="djih-playlist-worker", daemon=True)
+        self._pthread.start()
 
     def stop(self, timeout: float = 10) -> None:
         self._stop.set()
-        if self._thread:
-            self._thread.join(timeout)
+        for t in (self._thread, getattr(self, "_pthread", None)):
+            if t:
+                t.join(timeout)
+
+    def _ploop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                busy = self.run_playlist_once()
+            except Exception:  # noqa: BLE001
+                log.exception("playlist job failed")
+                busy = False
+            if not busy:
+                self._stop.wait(self.poll_s * 2)
+
+    def run_playlist_once(self) -> bool:
+        """Playlist queue is separate from the scan queue."""
+        from app.db.models import PlaylistJob
+        from app.workers.playlist_jobs import PlaylistPusher
+
+        now = utcnow()
+        with self.ctx.session() as s:
+            j = s.scalar(select(PlaylistJob).where(or_(
+                PlaylistJob.status == "queued",
+                (PlaylistJob.status == "quota_exhausted") & (PlaylistJob.retry_at.is_not(None)) & (PlaylistJob.retry_at < now)))
+                .order_by(PlaylistJob.created_at).limit(1))
+            if j is None:
+                return False
+            jid = j.id
+        PlaylistPusher(self.ctx).run(jid)
+        return True
 
     def run_once(self) -> bool:
         ensure_peaks(self.ctx)

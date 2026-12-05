@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowUp, Copy, Download, Snowflake, Trash2, X } from 'lucide-react'
 import { fmtTime, plApi, type Rule } from '../api/client'
 import { Badge, Empty, ErrorBox, PageHeader, usePoll } from '../components/ui'
+import { YouTubePush } from '../components/YouTubePush'
 
 const FMT = [['txt', 'TXT'], ['csv', 'CSV'], ['soundiiz', 'Soundiiz (200/block)'], ['m3u8', 'M3U8 (owned files)'], ['json', 'JSON']]
 
@@ -93,6 +94,7 @@ export function PlaylistDetail() {
           </details>
         </>} />
       <ErrorBox error={error ?? err} />
+      {pl.kind === 'manual' && <div className="mb-3"><YouTubePush playlistId={id} /></div>}
       {pl.kind === 'smart' && r && (
         <div className="card mb-4 p-4">
           <RuleEditor rule={r} onChange={setRule} />

@@ -156,6 +156,21 @@ export const plApi = {
   importList: (file: File, fingerprint: boolean) => { const fd = new FormData(); fd.append('file', file); return req<{ added: number; skipped: number; fingerprinted: number; total: number }>('POST', `/api/v1/library/import-list?fingerprint=${fingerprint}`, fd) },
 }
 
+export interface PJob { id: string; playlist_id: string; provider: string; status: string; counters: Record<string, number>; external_url: string | null; error: string | null; retry_at: string | null
+  items?: { id: string; position: number; status: string; video_id: string | null; note: string | null; artist: string | null; title: string | null; version: string | null; candidates: { video_id: string; title: string; score: number }[] }[] }
+export const accApi = {
+  accounts: () => req<{ secret_store: string; youtube: { configured: boolean; connected: boolean; state: string; note: string; quota: Record<string, number | string> }; [k: string]: unknown }>('GET', '/api/v1/accounts'),
+  setClient: (client_id: string, client_secret?: string) => req<unknown>('PUT', '/api/v1/accounts/youtube/client', { client_id, client_secret: client_secret || null }),
+  connect: () => req<{ auth_url: string; opened_browser: boolean }>('POST', '/api/v1/accounts/youtube/connect'),
+  disconnect: () => req<unknown>('POST', '/api/v1/accounts/youtube/disconnect'),
+  estimate: (pid: string) => req<{ tracks: number; already_mapped: number; searches: number; units: number; estimated_days: number; quota: Record<string, number | string> }>('GET', `/api/v1/playlists/${pid}/push/estimate`),
+  push: (pid: string, body: { privacy: string; accept_likely: boolean; target_playlist_id?: string | null }) => req<{ job_id: string }>('POST', `/api/v1/playlists/${pid}/push`, body),
+  jobs: () => req<PJob[]>('GET', '/api/v1/playlist-jobs'),
+  job: (id: string) => req<PJob>('GET', `/api/v1/playlist-jobs/${id}`),
+  action: (id: string, a: string) => req<PJob>('POST', `/api/v1/playlist-jobs/${id}/${a}`),
+  choose: (id: string, item: string, video_id: string | null) => req<unknown>('POST', `/api/v1/playlist-jobs/${id}/items/${item}/choose`, { video_id }),
+}
+
 export const fmtTime = (ms: number | null | undefined) => {
   if (ms == null) return '—'
   const s = Math.max(0, Math.floor(ms / 1000))

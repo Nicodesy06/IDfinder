@@ -91,3 +91,20 @@ class TrackPatch(BaseModel):
     reviewed: bool | None = None
     tags: list[str] | None = Field(default=None, max_length=50)
     notes: str | None = Field(default=None, max_length=10_000)
+
+
+class YouTubeClientConfig(BaseModel):
+    client_id: str = Field(min_length=10, max_length=300)
+    client_secret: str | None = Field(default=None, max_length=300)
+
+
+class PushRequest(BaseModel):
+    provider: Literal["youtube"] = "youtube"
+    target_playlist_id: str | None = Field(default=None, max_length=128)
+    privacy: Literal["private", "unlisted", "public"] = "private"
+    accept_likely: bool = True
+    title: str | None = Field(default=None, max_length=150)
+
+
+class ReviewChoice(BaseModel):
+    video_id: str | None = Field(default=None, max_length=64)  # None = skip

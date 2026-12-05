@@ -1,6 +1,6 @@
 # PROGRESS
 
-_Last update: 2026-12-05 — session 1_
+_Last update: 2026-12-05 — session 2_
 
 ## State
 Increments 1–2 done and tested; parts of 3, 4, 5, 6, 7 done (see docs/ACCEPTANCE.md).
@@ -14,7 +14,7 @@ Working local pipeline: index library → import set → Fast/Deep/Hunter scan �
 
 ## Commands
 ```
-cd backend && uv run pytest -q && uv run ruff check app tests      # 22 passed
+cd backend && uv run pytest -q && uv run ruff check app tests      # 35 passed
 cd frontend && npm run build
 cd backend && uv run python ../benchmarks/run_synthetic.py --sets 6 --out ../docs/TEST_RESULTS.md
 cd backend && uv run pyinstaller ../packaging/djih-backend.spec --noconfirm --distpath ../packaging/out --workpath ../packaging/out/build
@@ -22,7 +22,7 @@ cd desktop && npx tauri build --bundles deb,appimage
 ```
 
 ## Last results
-- pytest 22/22 pass; frontend build OK; Playwright smoke 0 console errors.
+- pytest 35/35 pass; ruff clean; frontend build OK; Playwright smoke (incl. Settings → Connected accounts, Push to YouTube) 0 errors.
 - Synthetic benchmark: fast P=1.000 R=0.714 · deep P=1.000 R=0.738 · hunter P=1.000 R=0.952 (0 FP).
 - Linux sidecar + deb launched OK.
 
@@ -31,10 +31,12 @@ cd desktop && npx tauri build --bundles deb,appimage
 - Local FFmpeg bundle download blocked in this environment (CI script prepared, unverified).
 - GitHub API not accessible from session (action SHAs not pinned).
 
+## Done this session
+- Library import (Rekordbox XML/M3U/CSV), Pre-Pool, Universal Playlists + Smart Collections, MusicBrainz enrichment, catalog links.
+- YouTube Data API destination: OAuth PKCE loopback with user's own client, keyring secrets, quota buckets (PT reset), resolver + catalog mappings, persistent push jobs (pause on quota/auth, remote verify of uncertain inserts), UI in Settings + PlaylistDetail.
+
 ## Next tasks (in order)
-1. Rekordbox XML / M3U / CSV library import (status Already owned / New discovery) + Pre-Pool.
-2. Universal Playlist (internal, 10k items) + Smart Collections + Soundiiz/CSV export from playlists.
-3. MusicBrainz metadata provider (1 req/s, cache, provenance) + catalog link builder (search links marked as such).
-4. YouTube Data API provider: OAuth desktop PKCE loopback, keyring tokens, quota tracker, persistent playlist jobs.
-5. Cross-set unknown clustering via local fingerprints of unknown regions.
-6. Run CI on GitHub; Windows/macOS builds; installer tests.
+1. Cross-set unknown clustering via local fingerprints of unknown regions.
+2. Scheduled watchlist rescans.
+3. Run CI on GitHub; Windows/macOS builds; installer tests.
+4. Optional: AcoustID, Panako, stems.

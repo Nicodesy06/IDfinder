@@ -18,9 +18,9 @@ Legend: [x] done + tested · [~] partial · [ ] not started. Evidence in docs/TE
 - [ ] Cross-set index / unknown clustering · [ ] scheduled watchlist rescans · [ ] Panako (optional) · [ ] stems (optional)
 ## 4 Digging
 - [~] Global Discovery Library (plays, distinct DJs, owned vs new) · [ ] MusicBrainz metadata · [ ] version resolver
-- [ ] Rekordbox XML / M3U / CSV import · [ ] Pre-Pool · [x] exports TXT/CSV/JSON/MD/CUE/M3U8/YouTube
+- [x] Rekordbox XML / M3U / CSV import · [x] Pre-Pool · [x] exports TXT/CSV/JSON/MD/CUE/M3U8/YouTube
 ## 5 Playlist
-- [x] Soundiiz TXT (≤200 per block) · [ ] Universal Playlist (10k) · [ ] Smart Collections · [ ] YouTube OAuth + quota queue
+- [x] Soundiiz TXT (≤200 per block) · [x] Universal Playlist (10k) · [x] Smart Collections · [x] YouTube OAuth (PKCE loopback, user's own client, keyring) + quota buckets + resumable push jobs with remote verification (tested with fake transport; not run against live Google)
 ## 6 Professional UI + server
 - [~] Screens: dashboard, new scan, queue, sets, set detail, tracks, unknowns, library, settings/diagnostics
 - [x] Token auth for LAN, loopback default, CORS restricted, security headers · [x] backup API

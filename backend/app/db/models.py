@@ -308,3 +308,53 @@ class PlaylistItem(Base):
     mappings: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # provider -> {id, status, checked_at}
     added_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     __table_args__ = (Index("ix_pli_order", "playlist_id", "position"),)
+
+
+class CatalogMapping(Base):
+    """Recording -> external catalog item (e.g. YouTube video) with provenance; reused across playlists."""
+
+    __tablename__ = "catalog_mappings"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    recording_id: Mapped[str] = mapped_column(ForeignKey("recordings.id"), index=True)
+    provider: Mapped[str] = mapped_column(String(32))
+    external_id: Mapped[str | None] = mapped_column(String(128))
+    match: Mapped[str] = mapped_column(String(16))  # exact | likely | alternative | missing | manual
+    score: Mapped[float | None] = mapped_column(Float)
+    title: Mapped[str | None] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(Text)
+    candidates: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    available: Mapped[bool | None] = mapped_column(Boolean)
+    checked_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    __table_args__ = (UniqueConstraint("recording_id", "provider", name="uq_mapping"),)
+
+
+class PlaylistJob(Base):
+    __tablename__ = "playlist_jobs"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    playlist_id: Mapped[str] = mapped_column(ForeignKey("playlists.id"))
+    provider: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(24), default="queued")
+    # queued|running|paused|quota_exhausted|auth_expired|needs_review|completed|partial|failed|cancelled
+    external_playlist_id: Mapped[str | None] = mapped_column(String(128))
+    options: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    counters: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    retry_at: Mapped[datetime | None] = mapped_column(DateTime)
+    requested_action: Mapped[str | None] = mapped_column(String(16))
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class PlaylistJobItem(Base):
+    __tablename__ = "playlist_job_items"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    job_id: Mapped[str] = mapped_column(ForeignKey("playlist_jobs.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    recording_id: Mapped[str | None] = mapped_column(ForeignKey("recordings.id"))
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    # pending|resolved|added|missing|needs_review|skipped|error|uncertain
+    external_id: Mapped[str | None] = mapped_column(String(128))
+    remote_item_id: Mapped[str | None] = mapped_column(String(128))
+    tries: Mapped[int] = mapped_column(Integer, default=0)
+    note: Mapped[str | None] = mapped_column(Text)
+    __table_args__ = (Index("ix_pji_order", "job_id", "status", "position"),)

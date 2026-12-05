@@ -16,6 +16,7 @@ dependencies = [
     "scipy>=1.18.1",
     "sqlalchemy>=2.1.10",
     "sse-starlette>=3.7.1",
+    "tzdata>=2026.6",
     "uvicorn[standard]>=0.55.0",
 ]
 

@@ -87,10 +87,14 @@ def create_app(ctx: AppContext | None = None, start_worker: bool | None = None) 
         check_token(request, ctx.settings.auth_token)
 
     from app.api.routes import router
+    from app.api.routes_accounts import public_router as oauth_router
+    from app.api.routes_accounts import router as acc_router
     from app.api.routes_playlists import router as pl_router
 
     app.include_router(router, prefix="/api/v1", dependencies=[Depends(auth)])
     app.include_router(pl_router, prefix="/api/v1", dependencies=[Depends(auth)])
+    app.include_router(acc_router, prefix="/api/v1", dependencies=[Depends(auth)])
+    app.include_router(oauth_router)
 
     fe = _frontend_dir()
     if fe:
@@ -98,7 +102,7 @@ def create_app(ctx: AppContext | None = None, start_worker: bool | None = None) 
 
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str):
-            if path.startswith("api/"):
+            if path.startswith(("api/", "oauth/")):
                 raise HTTPException(404, {"code": "not_found", "message": "not found"})
             f = (fe / path).resolve()
             if path and f.is_file() and f.is_relative_to(fe.resolve()):
