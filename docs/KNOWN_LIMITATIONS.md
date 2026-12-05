@@ -3,8 +3,10 @@
 - Recognition quality numbers come from synthetic fixtures (`backend/tests/synth.py`), not real DJ sets. No real-set benchmark with ground truth has been run yet.
 - Key-locked tempo changes (time-stretch without pitch change) are not specifically handled; resample-style pitch changes are.
 - YouTube/SoundCloud links are stored as metadata only; audio must be supplied as a file.
-- Playlists: only Soundiiz TXT export; YouTube OAuth, Universal Playlist and Smart Collections are not implemented yet.
-- Metadata enrichment (MusicBrainz), Rekordbox/M3U/CSV import: not implemented yet.
+- YouTube push requires the user's own Google Cloud OAuth client (Desktop app); it is tested against a fake transport only, not live Google. Daily quota (~100 searches) limits large playlists to multi-day jobs, which resume automatically.
+- Spotify / SoundCloud / Apple Music / Deezer: links and exports only (their APIs need paid plans or approval).
+- Unknown clustering is a hint ("same unidentified audio"), never an identification; it compares at most 90 s from the middle of each region.
+- MusicBrainz enrichment applies only unambiguous matches; most underground/white-label IDs will stay unmatched.
 - macOS/Windows installers have not been built or launched yet (Linux deb/AppImage built and smoke-tested).
 - FFmpeg bundling in release CI uses BtbN LGPL builds (Windows/Linux); not executed/verified locally. macOS relies on a system FFmpeg.
 - Unsigned builds: Windows SmartScreen / macOS Gatekeeper warnings are expected (no paid certificates).

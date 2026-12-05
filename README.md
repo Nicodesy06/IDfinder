@@ -15,7 +15,9 @@ Runs locally (desktop app, or a personal server you open from any browser incl. 
   and the evidence windows behind every ID. **Unknown is preferred to a false positive.**
 - Player with precomputed waveform, HTTP-Range streaming, click-to-seek, loop, speed.
 - Manual corrections (confirm / edit / reject / add) that are never overwritten by rescans.
-- Unknown ID Library (notes, watchlist, favourites, targeted rescans), Global Discovery Library.
+- Unknown ID Library (notes, watchlist with scheduled rescans, favourites, targeted rescans, cross-set repeat clustering), Global Discovery Library.
+- Universal Playlists + Smart Collections, Rekordbox XML / M3U / CSV import, Pre-Pool, opt-in MusicBrainz enrichment.
+- Push to YouTube via the official Data API with your own OAuth client (private by default, quota-aware, resumable).
 - Exports: TXT, YouTube timestamps, CSV (formula-safe), JSON, Markdown, CUE, M3U8 (files you own), Soundiiz TXT (200-track blocks).
 - Persistent, resumable jobs (pause / resume / cancel, restart-safe).
 
