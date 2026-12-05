@@ -168,6 +168,11 @@ def _resolve_conflicts(segs: list[Seg]) -> list[Seg]:
             smaller = max(1, min(s.last_end_ms - s.first_ms, k.last_end_ms - k.first_ms))
             if ov / smaller < 0.5:
                 continue
+            if s.rec_id == k.rec_id and rank[k.status] > rank[s.status]:
+                # stray incoherent window of the same recording inside its own occurrence: not a second play
+                k.notes.append(f"{len(s.evs)} extra window(s) with incoherent offset ignored")
+                absorbed = True
+                break
             if rank[k.status] > rank[s.status] and s.status == "possible":
                 k.alternatives.append({"recording_id": s.rec_id, "status": s.status, "windows": len(s.evs),
                                        "first_ms": s.first_ms})

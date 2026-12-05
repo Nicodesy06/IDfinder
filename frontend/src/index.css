@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b0b0c;
+  --color-panel: #131315;
+  --color-panel2: #1a1a1d;
+  --color-line: #26262a;
+  --color-mute: #8a8a93;
+  --color-text: #ececef;
+  --color-acid: #d4ff3a;
+  --color-ok: #3ddc84;
+  --color-warn: #ffb020;
+  --color-bad: #ff4d4f;
+  --color-info: #5aa9ff;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-ink text-text font-sans antialiased; font-feature-settings: "tnum" 1; }
+::selection { background: var(--color-acid); color: #000; }
+@utility btn { @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-panel2 px-3 py-1.5 text-sm font-medium hover:border-mute disabled:opacity-40 disabled:cursor-not-allowed; }
+@utility btn-primary { @apply bg-acid text-black border-acid hover:brightness-110; }
+@utility btn-ghost { @apply border-transparent bg-transparent hover:bg-panel2; }
+@utility input { @apply w-full rounded-md border border-line bg-ink px-3 py-2 text-sm outline-none focus:border-acid; }
+@utility h1 { @apply text-2xl font-black tracking-tight uppercase; }
+@utility label { @apply text-[11px] font-semibold uppercase tracking-wider text-mute; }
+@utility card { @apply rounded-lg border border-line bg-panel; }
+table.dense th { @apply text-left text-[11px] font-semibold uppercase tracking-wider text-mute px-2 py-2 border-b border-line sticky top-0 bg-panel z-10; }
+table.dense td { @apply px-2 py-1.5 border-b border-line/60 text-sm align-top; }
+table.dense tr:hover td { @apply bg-panel2; }
+:focus-visible { outline: 2px solid var(--color-acid); outline-offset: 2px; }

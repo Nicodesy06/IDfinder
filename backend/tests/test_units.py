@@ -104,3 +104,9 @@ def test_shazam_adapter_with_mock_client():
     smp = Sample(np.zeros(16000 * 12, np.float32), 16000, 0, 12000)
     assert asyncio.run(p.recognize(smp)).status == Status.MATCH
     assert asyncio.run(p.recognize(smp)).status == Status.RATE_LIMITED
+
+
+def test_stray_window_of_same_track_absorbed():
+    evs = [_ev(0, "A", 0), _ev(30_000, "A", 30_000), _ev(60_000, "A", 60_000), _ev(40_000, "A", 90_000)]
+    segs = fusion.consolidate(evs, 200_000)
+    assert len(segs) == 1 and segs[0].status == "confirmed"
