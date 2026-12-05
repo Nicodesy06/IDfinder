@@ -7,6 +7,6 @@
 - Spotify / SoundCloud / Apple Music / Deezer: links and exports only (their APIs need paid plans or approval).
 - Unknown clustering is a hint ("same unidentified audio"), never an identification; it compares at most 90 s from the middle of each region.
 - MusicBrainz enrichment applies only unambiguous matches; most underground/white-label IDs will stay unmatched.
-- macOS/Windows installers have not been built or launched yet (Linux deb/AppImage built and smoke-tested).
+- macOS/Windows installers are built in CI but have not been launched on a real machine yet (Linux deb launched and smoke-tested).
 - FFmpeg bundling in release CI uses BtbN LGPL builds (Windows/Linux); not executed/verified locally. macOS relies on a system FFmpeg.
 - Unsigned builds: Windows SmartScreen / macOS Gatekeeper warnings are expected (no paid certificates).

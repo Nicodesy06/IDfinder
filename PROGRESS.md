@@ -26,6 +26,7 @@ cd desktop && npx tauri build --bundles deb,appimage
 - Synthetic benchmark: fast P=1.000 R=0.714 · deep P=1.000 R=0.738 · hunter P=1.000 R=0.952 (0 FP).
 - Linux sidecar + deb launched OK.
 - GitHub CI (run 47475684819): backend tests + PyInstaller sidecar `--health` pass on Ubuntu, Windows, macOS; frontend build pass. Windows exposed a leaked mkstemp fd in upload (fixed).
+- Release build (run 47477412267, artifacts only, no release): Linux deb+AppImage, Windows NSIS+MSI, macOS app+dmg all built with bundled sidecar; SHA256SUMS per OS.
 
 ## Blockers / decisions
 - No authorised free global recognition catalog: local library engine only; ShazamIO adapter opt-in/experimental, not installed.
@@ -39,5 +40,5 @@ cd desktop && npx tauri build --bundles deb,appimage
 - Scheduled watchlist rescans (worker every 15 min; due on index generation change or interval, default 168 h; no duplicates while a job is pending); Settings card + Run now.
 
 ## Next tasks (in order)
-1. Tauri desktop bundles on Windows/macOS (release workflow on a tag — ask user before publishing) and installer launch tests.
+1. Launch-test the CI-built Windows/macOS installers (needs a real Windows/macOS machine); tag + draft release only with user approval.
 2. Optional: AcoustID, Panako, stems.
