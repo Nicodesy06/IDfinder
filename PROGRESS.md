@@ -25,11 +25,12 @@ cd desktop && npx tauri build --bundles deb,appimage
 - pytest 38/38 pass; ruff clean; frontend build OK; Playwright smoke (incl. Settings → Connected accounts, Push to YouTube) 0 errors.
 - Synthetic benchmark: fast P=1.000 R=0.714 · deep P=1.000 R=0.738 · hunter P=1.000 R=0.952 (0 FP).
 - Linux sidecar + deb launched OK.
+- GitHub CI (run 47475684819): backend tests + PyInstaller sidecar `--health` pass on Ubuntu, Windows, macOS; frontend build pass. Windows exposed a leaked mkstemp fd in upload (fixed).
 
 ## Blockers / decisions
 - No authorised free global recognition catalog: local library engine only; ShazamIO adapter opt-in/experimental, not installed.
 - Local FFmpeg bundle download blocked in this environment (CI script prepared, unverified).
-- GitHub API not accessible from session (action SHAs not pinned).
+- Action SHAs not pinned (session GitHub scope is this repo only).
 
 ## Done this session
 - Library import (Rekordbox XML/M3U/CSV), Pre-Pool, Universal Playlists + Smart Collections, MusicBrainz enrichment, catalog links.
@@ -38,5 +39,5 @@ cd desktop && npx tauri build --bundles deb,appimage
 - Scheduled watchlist rescans (worker every 15 min; due on index generation change or interval, default 168 h; no duplicates while a job is pending); Settings card + Run now.
 
 ## Next tasks (in order)
-1. Run CI on GitHub; Windows/macOS builds; installer tests.
+1. Tauri desktop bundles on Windows/macOS (release workflow on a tag — ask user before publishing) and installer launch tests.
 2. Optional: AcoustID, Panako, stems.
