@@ -58,6 +58,9 @@ def cmd_serve(a) -> int:
         with socket.socket() as sk:
             sk.bind((host, 0))
             port = sk.getsockname()[1]
+    from app.core.watchdog import start_parent_watchdog
+
+    start_parent_watchdog()
     print(json.dumps({"event": "listening", "host": host, "port": port}), flush=True)
     uvicorn.run(create_app(ctx), host=host, port=port, log_level="warning")
     return 0

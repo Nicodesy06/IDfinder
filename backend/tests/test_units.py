@@ -110,3 +110,29 @@ def test_stray_window_of_same_track_absorbed():
     evs = [_ev(0, "A", 0), _ev(30_000, "A", 30_000), _ev(60_000, "A", 60_000), _ev(40_000, "A", 90_000)]
     segs = fusion.consolidate(evs, 200_000)
     assert len(segs) == 1 and segs[0].status == "confirmed"
+
+
+def test_watchdog_exits_when_parent_dies(tmp_path):
+    import os
+    import subprocess
+    import sys
+    import time
+
+    # parent = short-lived shell; child backend-like process must exit once the parent is gone
+    code = "import time; from app.core.watchdog import start_parent_watchdog; start_parent_watchdog(0.2); time.sleep(30)"
+    parent = subprocess.Popen([sys.executable, "-c",
+                               "import os,subprocess,sys,time; "
+                               f"p=subprocess.Popen([sys.executable,'-c',{code!r}], env={{**os.environ, 'DJIH_PARENT_PID': str(os.getpid())}}); "
+                               "print(p.pid, flush=True); time.sleep(1)"], stdout=subprocess.PIPE, text=True,
+                              cwd=os.path.dirname(os.path.dirname(__file__)))
+    child_pid = int(parent.stdout.readline())
+    parent.wait()
+    from app.core.watchdog import pid_alive
+
+    for _ in range(50):
+        if not pid_alive(child_pid):
+            break
+        time.sleep(0.1)
+    else:
+        os.kill(child_pid, 9)
+        raise AssertionError("child survived parent")

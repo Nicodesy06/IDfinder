@@ -15,6 +15,8 @@ STRONG_MIN_ALIGNED = 15
 STRONG_RATIO = 3.0
 WEAK_MIN_ALIGNED = 8
 WEAK_RATIO = 2.0
+# aligned hashes must span several frequency bands: rhythm-only (kick) alignments are not identity
+MIN_BANDS = 3
 
 
 class LocalFingerprintProvider:
@@ -37,11 +39,11 @@ class LocalFingerprintProvider:
         best = matches[0]
         second = matches[1].aligned if len(matches) > 1 else 0
         ratio = best.aligned / max(1, second)
-        if best.aligned >= VERY_STRONG_MIN_ALIGNED and ratio >= VERY_STRONG_RATIO:
+        if best.aligned >= VERY_STRONG_MIN_ALIGNED and ratio >= VERY_STRONG_RATIO and best.bands >= 4:
             strength = "verystrong"
-        elif best.aligned >= STRONG_MIN_ALIGNED and ratio >= STRONG_RATIO:
+        elif best.aligned >= STRONG_MIN_ALIGNED and ratio >= STRONG_RATIO and best.bands >= MIN_BANDS:
             strength = "strong"
-        elif best.aligned >= WEAK_MIN_ALIGNED and ratio >= WEAK_RATIO:
+        elif best.aligned >= WEAK_MIN_ALIGNED and ratio >= WEAK_RATIO and best.bands >= 2:
             strength = "weak"
         else:
             return RecognitionResult(Status.NO_MATCH, "local", raw_score=float(best.aligned))
@@ -58,7 +60,7 @@ class LocalFingerprintProvider:
             score=float(best.aligned),
             strength=strength,
             duration_ms=meta.get("duration_ms"),
-            extra={"aligned": best.aligned, "raw": best.raw, "second": second,
+            extra={"aligned": best.aligned, "raw": best.raw, "second": second, "bands": best.bands,
                    "query_hashes": best.query_hashes},
         )
         return RecognitionResult(Status.MATCH, "local", [cand], raw_score=float(best.aligned),

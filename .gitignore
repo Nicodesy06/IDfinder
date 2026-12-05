@@ -27,3 +27,4 @@ desktop/src-tauri/gen/
 # packaging
 packaging/out/
 *.spec.bak
+packaging/ffmpeg/

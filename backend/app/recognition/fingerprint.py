@@ -148,6 +148,7 @@ class IndexMatch:
     raw: int  # all hash hits for this track
     offset_frames: int  # track_frame - query_frame
     query_hashes: int
+    bands: int = 0  # distinct 16-bin frequency bands among aligned hashes (kick-only matches score 1)
 
     @property
     def offset_ms(self) -> int:
@@ -238,9 +239,10 @@ class LandmarkIndex:
         ok = (cnt > 0) & (cnt <= max_hits_per_hash)
         if not ok.any():
             return []
-        lo, cnt, qf = lo[ok], cnt[ok], frames[ok]
+        lo, cnt, qf, qh = lo[ok], cnt[ok], frames[ok], hashes[ok]
         total = int(cnt.sum())
         rep_q = np.repeat(qf, cnt)
+        rep_band = np.repeat((qh >> 16).astype(np.int64), cnt)  # f1 >> 4
         idx = np.repeat(lo - np.r_[0, np.cumsum(cnt)[:-1]], cnt) + np.arange(total)
         hits = keys[idx]
         tid = ((hits >> np.uint64(20)) & np.uint64(MAX_TRACKS)).astype(np.int64)
@@ -267,4 +269,8 @@ class LandmarkIndex:
         res = [IndexMatch(track_idx=t, aligned=s, raw=raw_map.get(t, 0), offset_frames=o,
                           query_hashes=len(hashes)) for t, (s, o) in best.items()]
         res.sort(key=lambda m: (-m.aligned, -m.raw))
-        return res[:top]
+        res = res[:top]
+        for m in res:
+            sel = (tid == m.track_idx) & (np.abs(off - m.offset_frames) <= 1)
+            m.bands = int(len(np.unique(rep_band[sel])))
+        return res
