@@ -27,6 +27,7 @@ cd desktop && npx tauri build --bundles deb,appimage
 - Linux sidecar + deb launched OK.
 - GitHub CI (run 47475684819): backend tests + PyInstaller sidecar `--health` pass on Ubuntu, Windows, macOS; frontend build pass. Windows exposed a leaked mkstemp fd in upload (fixed).
 - Release build (run 47477412267, artifacts only, no release): Linux deb+AppImage, Windows NSIS+MSI, macOS app+dmg all built with bundled sidecar; SHA256SUMS per OS.
+- Release build run 47534372878: all OS OK; ShazamIO bundled (opt-in); macOS bundles LGPL FFmpeg n7.1.1 built from source, ad-hoc signed, backend --health OK in a clean env (no system FFmpeg).
 
 ## Blockers / decisions
 - No authorised free global recognition catalog: local library engine only; ShazamIO adapter bundled in installers (user request), experimental, disabled until opt-in.
