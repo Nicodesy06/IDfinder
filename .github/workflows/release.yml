@@ -59,8 +59,20 @@ jobs:
         shell: bash
         run: |
           cd desktop/src-tauri/target/release/bundle
-          find . -type f \( -name "*.deb" -o -name "*.AppImage" -o -name "*.exe" -o -name "*.msi" -o -name "*.dmg" \) -print0 | xargs -0 shasum -a 256 > SHA256SUMS-${{ runner.os }}.txt
-          cat SHA256SUMS-${{ runner.os }}.txt
+          python3 - "SHA256SUMS-${{ runner.os }}.txt" <<'PY'
+          import hashlib, pathlib, sys
+          exts = {".deb", ".AppImage", ".exe", ".msi", ".dmg"}
+          lines = []
+          for p in sorted(pathlib.Path(".").rglob("*")):
+              if p.is_file() and p.suffix in exts:
+                  h = hashlib.sha256()
+                  with p.open("rb") as f:
+                      for b in iter(lambda: f.read(1 << 20), b""):
+                          h.update(b)
+                  lines.append(f"{h.hexdigest()}  {p.as_posix()}")
+          pathlib.Path(sys.argv[1]).write_text("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          PY
       - uses: actions/upload-artifact@v5
         with:
           name: djih-${{ runner.os }}
