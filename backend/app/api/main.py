@@ -34,6 +34,9 @@ def _frontend_dir() -> Path | None:
 
 
 def create_app(ctx: AppContext | None = None, start_worker: bool | None = None) -> FastAPI:
+    from app.core.tls import ensure_ca_bundle
+
+    ensure_ca_bundle()
     ctx = ctx or AppContext()
     run_worker = ctx.settings.run_worker if start_worker is None else start_worker
 

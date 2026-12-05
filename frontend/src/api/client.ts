@@ -54,7 +54,7 @@ export interface Job {
   providers: string[]; counters: Counters; windows: Record<string, number>; external_budget: number
   external_used: number; error: string | null; retry_at: string | null; requested_action: string | null
   created_at: string; updated_at: string; finished_at: string | null
-  passes?: string[]; pass_planned?: number | null
+  passes?: string[]; pass_planned?: number | null; last_error?: string | null
 }
 export type ScanWin = [number, number, 'pending' | 'match' | 'no_match' | 'error' | 'skipped']
 export interface DJSet {

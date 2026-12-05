@@ -80,7 +80,14 @@ jobs:
           codesign -dv "$app" 2>&1 | grep -E "Signature|Identifier"
           ff=$(find "$app" -name ffmpeg -type f | head -1)
           test -n "$ff" && "$ff" -hide_banner -version | head -1
-          env -i PATH=/usr/bin:/bin HOME="$HOME" "$(find "$app" -name djih-backend -type f -perm -u+x | head -1)" --health
+          env -i PATH=/usr/bin:/bin HOME="$HOME" "$(find "$app" -name djih-backend -type f -perm -u+x | head -1)" --health | tee mac-health.json
+          grep -q '"ok": true' mac-health.json
+          # the bundled LGPL FFmpeg must decode real-world formats exactly as the scanner does
+          for ext in mp3 m4a flac; do
+            ffmpeg -nostdin -v error -y -f lavfi -i "sine=frequency=440:duration=20" -ac 2 "$RUNNER_TEMP/t.$ext"
+            "$ff" -nostdin -v error -ss 5 -i "$RUNNER_TEMP/t.$ext" -t 12 -vn -sn -dn -af "pan=mono|c0=0.5*c0-0.5*c1" -ac 1 -ar 11025 -f f32le -acodec pcm_f32le "$RUNNER_TEMP/out.raw"
+            sz=$(wc -c < "$RUNNER_TEMP/out.raw"); echo "$ext decoded $sz bytes"; test "$sz" -gt 400000
+          done
       - name: Checksums
         shell: bash
         run: |

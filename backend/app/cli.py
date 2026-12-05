@@ -24,6 +24,11 @@ def cmd_health(_a) -> int:
             "ffmpeg": tool_version("ffmpeg"), "ffprobe": tool_version("ffprobe")}
     from app.recognition.shazam_provider import ShazamIOProvider
     info["shazamio"] = ShazamIOProvider.available()[1]  # optional, opt-in provider; not required
+    from app.core.tls import ca_count, ensure_ca_bundle
+    info["tls_ca_source"] = ensure_ca_bundle()
+    info["tls_ca_certs"] = ca_count()
+    if info["tls_ca_certs"] == 0:
+        info["ok"] = False  # HTTPS providers (ShazamIO, MusicBrainz, YouTube) would all fail
     if any(str(info[t]).startswith("unavailable") for t in ("ffmpeg", "ffprobe")):
         info["ok"] = False  # the app cannot decode audio without them
     try:
@@ -141,6 +146,9 @@ def main(argv: list[str] | None = None) -> int:
     import os
 
     os.environ.setdefault("OTEL_SDK_DISABLED", "true")  # no telemetry, ever (defence in depth)
+    from app.core.tls import ensure_ca_bundle
+
+    ensure_ca_bundle()  # macOS installer: python.org Python has no CA file inside the app bundle
     argv = sys.argv[1:] if argv is None else argv
     if "--health" in argv:
         return cmd_health(None)

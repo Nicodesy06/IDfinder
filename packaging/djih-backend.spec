@@ -13,6 +13,7 @@ datas = [(str(BACKEND / "app" / "db" / "migrations"), "app/db/migrations")]
 if FRONTEND.is_dir():
     datas.append((str(FRONTEND), "frontend/dist"))
 datas += collect_data_files("alembic")
+datas += collect_data_files("certifi")  # CA bundle: python.org Python on macOS has none inside the app
 
 binaries = []
 # Optional bundled FFmpeg: put ffmpeg/ffprobe executables in packaging/ffmpeg/<platform>/

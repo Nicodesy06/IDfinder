@@ -241,6 +241,7 @@ class ScanEngine:
         cache_hit = cached is not None
         if cache_hit:
             attempt_id, status = cached.id, Status(cached.status)
+            err_text = None
             candidates = [Candidate.from_json(c) for c in cached.candidates or []]
             retry_after = None
             raw_score = cached.raw_score
@@ -257,6 +258,7 @@ class ScanEngine:
 
                 res = RecognitionResult(Status.UNSUPPORTED, w.provider, error=f"decode: {e}")
             status, candidates, retry_after, raw_score = res.status, res.candidates, res.retry_after_s, res.raw_score
+            err_text = res.error
             with self.ctx.session() as s:
                 expires = None
                 if status == Status.NO_MATCH and caps.external:
@@ -284,6 +286,10 @@ class ScanEngine:
                 job.lease_until = None
                 self._bump(job, "rate_limited")
                 return "rate_limited"
+            if status in (Status.TRANSIENT_ERROR, Status.UNSUPPORTED) and err_text:
+                opts = dict(job.options or {})
+                opts["last_error"] = f"{w.provider}: {err_text}"[:300]
+                job.options = opts
             if status == Status.TRANSIENT_ERROR:
                 tries = int((job.counters or {}).get(f"tries_{window_id}", 0)) + 1
                 self._bump(job, "errors")

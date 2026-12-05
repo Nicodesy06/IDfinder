@@ -55,6 +55,7 @@ def job_dict(j: ScanJob, windows: dict[str, int] | None = None) -> dict:
             "pass_index": j.pass_index, "providers": j.providers, "counters": c, "windows": windows or {},
             "external_budget": j.external_budget, "external_used": j.external_used, "error": j.error,
             "retry_at": (j.options or {}).get("retry_at"), "requested_action": j.requested_action,
+            "last_error": (j.options or {}).get("last_error"),
             "passes": planner.MODES.get(j.mode, {}).get("passes", []),
             "pass_planned": (j.counters or {}).get(f"pass_{j.pass_index}_{j.phase}_windows"),
             "created_at": j.created_at.isoformat() + "Z", "updated_at": j.updated_at.isoformat() + "Z",

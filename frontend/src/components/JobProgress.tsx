@@ -56,6 +56,7 @@ export function JobProgress({ job, onChange }: { job: Job; onChange?: () => void
       </div>
       {job.status === 'rate_limited' && <div className="text-xs text-warn">Provider rate limit reached. Paused until {job.retry_at ? new Date(job.retry_at + 'Z').toLocaleTimeString() : 'later'}; no bypass is attempted.</div>}
       {job.error && <div className="text-xs text-bad">{job.error}</div>}
+      {!job.error && (c.errors ?? 0) > 0 && job.last_error && <div className="break-all font-mono text-xs text-bad">last error: {job.last_error}</div>}
     </div>
   )
 }
