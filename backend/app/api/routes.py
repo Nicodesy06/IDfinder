@@ -34,6 +34,7 @@ from app.db.models import (
 )
 from app.library.export import FORMATS, export_set, tracklist_rows
 from app.library.recordings import get_or_create_recording
+from app.recognition import planner
 from app.recognition.shazam_provider import ShazamIOProvider
 from app.workers.scan_engine import count_windows, create_job, persist_fusion
 
@@ -54,16 +55,19 @@ def job_dict(j: ScanJob, windows: dict[str, int] | None = None) -> dict:
             "pass_index": j.pass_index, "providers": j.providers, "counters": c, "windows": windows or {},
             "external_budget": j.external_budget, "external_used": j.external_used, "error": j.error,
             "retry_at": (j.options or {}).get("retry_at"), "requested_action": j.requested_action,
+            "passes": planner.MODES.get(j.mode, {}).get("passes", []),
+            "pass_planned": (j.counters or {}).get(f"pass_{j.pass_index}_{j.phase}_windows"),
             "created_at": j.created_at.isoformat() + "Z", "updated_at": j.updated_at.isoformat() + "Z",
             "finished_at": j.finished_at.isoformat() + "Z" if j.finished_at else None}
 
 
-def set_dict(st: DJSet, a: AudioAsset | None, src: Source | None, latest: ScanJob | None = None) -> dict:
+def set_dict(st: DJSet, a: AudioAsset | None, src: Source | None, latest: ScanJob | None = None,
+             windows: dict[str, int] | None = None) -> dict:
     return {"id": st.id, "title": st.title, "dj": st.dj, "notes": st.notes, "created_at": st.created_at.isoformat() + "Z",
             "duration_ms": a.duration_ms if a else None, "asset_id": a.id if a else None,
             "codec": a.codec if a else None, "peaks_ready": a.peaks_ready if a else False,
             "source": {"kind": src.kind, "url": src.url, "platform": src.platform} if src else None,
-            "latest_job": job_dict(latest) if latest else None}
+            "latest_job": job_dict(latest, windows) if latest else None}
 
 
 # ---------------------------------------------------------------- status / settings
@@ -136,7 +140,26 @@ def get_set(set_id: str, request: Request):
             raise err(404, "not_found", "set not found")
         latest = s.scalar(select(ScanJob).where(ScanJob.set_id == st.id).order_by(ScanJob.created_at.desc()).limit(1))
         return set_dict(st, s.get(AudioAsset, st.asset_id) if st.asset_id else None,
-                        s.get(Source, st.source_id) if st.source_id else None, latest)
+                        s.get(Source, st.source_id) if st.source_id else None, latest,
+                        count_windows(s, latest.id) if latest else None)
+
+
+@router.get("/sets/{set_id}/scan-map")
+def scan_map(set_id: str, request: Request):
+    """Where the latest job has looked so far: one entry per window [start_ms, duration_ms, state].
+    state: pending | match | no_match | error | skipped. Real data only (drives the waveform overlay)."""
+    ctx = C(request)
+    with ctx.session() as s:
+        latest = s.scalar(select(ScanJob).where(ScanJob.set_id == set_id).order_by(ScanJob.created_at.desc()).limit(1))
+        if latest is None:
+            return {"job_id": None, "windows": []}
+        rows = s.execute(select(ScanWindow.start_ms, ScanWindow.duration_ms, ScanWindow.status, ScanWindow.result_status)
+                         .where(ScanWindow.job_id == latest.id).order_by(ScanWindow.start_ms).limit(5000)).all()
+        out = []
+        for a, d, st, rs in rows:
+            state = st if st in ("pending", "error", "skipped") else ("match" if rs == "MATCH" else "no_match")
+            out.append([a, d, state])
+        return {"job_id": latest.id, "status": latest.status, "windows": out}
 
 
 @router.post("/sets/upload")

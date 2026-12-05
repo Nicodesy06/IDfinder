@@ -54,7 +54,9 @@ export interface Job {
   providers: string[]; counters: Counters; windows: Record<string, number>; external_budget: number
   external_used: number; error: string | null; retry_at: string | null; requested_action: string | null
   created_at: string; updated_at: string; finished_at: string | null
+  passes?: string[]; pass_planned?: number | null
 }
+export type ScanWin = [number, number, 'pending' | 'match' | 'no_match' | 'error' | 'skipped']
 export interface DJSet {
   id: string; title: string; dj: string | null; duration_ms: number | null; created_at: string; codec: string | null
   peaks_ready: boolean; latest_job: Job | null; identified?: number
@@ -99,6 +101,7 @@ export const api = {
   status: () => req<Status>('GET', '/api/v1/status'),
   sets: (q?: string) => req<DJSet[]>('GET', `/api/v1/sets${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   set: (id: string) => req<DJSet>('GET', `/api/v1/sets/${id}`),
+  scanMap: (id: string) => req<{ job_id: string | null; status?: string; windows: ScanWin[] }>('GET', `/api/v1/sets/${id}/scan-map`),
   tracklist: (id: string) => req<Row[]>('GET', `/api/v1/sets/${id}/tracklist`),
   peaks: (id: string, n = 3000) => req<{ per_sec: number; peaks: number[] }>('GET', `/api/v1/sets/${id}/peaks?max_points=${n}`),
   upload: (file: File, mode: string | null, title?: string, dj?: string) => {

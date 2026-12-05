@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import math
+import time
 from datetime import timedelta
 from typing import Any
 
@@ -299,8 +300,12 @@ class ScanEngine:
             if status == Status.MATCH and candidates:
                 self._record_evidence(s, job, w, attempt_id, candidates[0], provider.capabilities.catalog)
                 self._bump(job, "matches")
+                s.flush()
+                self._maybe_live_fusion(s, job)
             elif status == Status.NO_MATCH:
                 self._bump(job, "no_match")
+                if getattr(self, "_live_dirty", False):
+                    self._maybe_live_fusion(s, job)
             else:
                 self._bump(job, "unsupported")
         return status.value
@@ -374,6 +379,19 @@ class ScanEngine:
 
     def _persist_fusion(self, s: Session, job: ScanJob) -> None:
         persist_fusion(self.ctx, s, job.set_id, job)
+        self._live_at = time.monotonic()
+
+    LIVE_EVERY_S = 4.0
+
+    def _maybe_live_fusion(self, s: Session, job: ScanJob) -> None:
+        """Publish newly found tracks during a pass (throttled), without touching unknown regions."""
+        now = time.monotonic()
+        if now - getattr(self, "_live_at", 0.0) < self.LIVE_EVERY_S:
+            self._live_dirty = True
+            return
+        persist_fusion(self.ctx, s, job.set_id, job, sync_unknowns=False)
+        self._live_at = now
+        self._live_dirty = False
 
     def _finalize(self, s: Session, job: ScanJob) -> None:
         self._persist_fusion(s, job)
@@ -384,8 +402,11 @@ class ScanEngine:
         job.lease_until = None
 
 
-def persist_fusion(ctx: AppContext, s: Session, set_id: str, job: ScanJob | None = None) -> None:
-    """Consolidate all evidence of a set into occurrences + unknown regions, preserving manual edits."""
+def persist_fusion(ctx: AppContext, s: Session, set_id: str, job: ScanJob | None = None,
+                   sync_unknowns: bool = True) -> None:
+    """Consolidate all evidence of a set into occurrences + unknown regions, preserving manual edits.
+    sync_unknowns=False is used for live updates mid-pass: occurrences appear as soon as they are found,
+    while unknown regions are only recomputed at pass boundaries (unscanned audio is not "unknown")."""
     st = s.get(DJSet, set_id)
     asset = s.get(AudioAsset, st.asset_id)
     dur = asset.duration_ms
@@ -471,7 +492,8 @@ def persist_fusion(ctx: AppContext, s: Session, set_id: str, job: ScanJob | None
     spans += [fusion.Seg(rec_id=m.recording_id, evs=[], est_start_ms=m.est_start_ms, est_end_ms=m.est_end_ms,
                          status="manual") for m in manual if m.status != "rejected"]
     regions = fusion.unknown_regions(spans, dur)
-    _sync_unknowns(s, set_id, job, regions, kept_segs)
+    if sync_unknowns:
+        _sync_unknowns(s, set_id, job, regions, kept_segs)
     if job is not None:
         q_rows = s.execute(select(ScanWindow.start_ms, ScanWindow.duration_ms).join(
             ScanJob, ScanJob.id == ScanWindow.job_id).where(ScanJob.set_id == set_id, ScanWindow.status == "done")).all()
@@ -483,6 +505,10 @@ def persist_fusion(ctx: AppContext, s: Session, set_id: str, job: ScanJob | None
         c["occurrences"] = len(kept_segs)
         c["unknown_regions"] = len(regions)
         c["duration_ms"] = dur
+        c["fusion_rev"] = c.get("fusion_rev", 0) + 1  # lets the UI refresh the tracklist only when it changed
+        if not sync_unknowns:
+            c.pop("unknown_ms", None)
+            c.pop("unknown_regions", None)
         job.counters = c
 
 

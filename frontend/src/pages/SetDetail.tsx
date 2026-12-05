@@ -13,7 +13,9 @@ export default function SetDetail() {
   const { id = '' } = useParams()
   const [set, setErr, reloadSet] = usePoll(() => api.set(id), [id], 3000)
   const running = set?.latest_job && ['queued', 'running', 'rate_limited'].includes(set.latest_job.status)
-  const [rows, rowsErr, reloadRows] = usePoll(() => api.tracklist(id), [id, set?.latest_job?.counters?.matches, set?.latest_job?.status], 0)
+  const [rows, rowsErr, reloadRows] = usePoll(() => api.tracklist(id), [id, set?.latest_job?.counters?.fusion_rev, set?.latest_job?.status], 0)
+  const scanning = !!set?.latest_job && ['queued', 'running', 'rate_limited', 'paused'].includes(set.latest_job.status)
+  const [scanMap] = usePoll(() => (scanning ? api.scanMap(id) : Promise.resolve(null)), [id, scanning], scanning ? 3000 : 0)
   const player = useRef<PlayerHandle>(null)
   const [filter, setFilter] = useState('')
   const [showPossible, setShowPossible] = useState(true)
@@ -52,7 +54,7 @@ export default function SetDetail() {
         </>} />
       <ErrorBox error={error ?? rowsErr} />
       {set.latest_job && set.latest_job.status !== 'completed' && <div className="card mb-4 p-4"><JobProgress job={set.latest_job} onChange={reloadSet} /></div>}
-      {set.duration_ms && <Player ref={player} setId={id} durationMs={set.duration_ms} rows={rows ?? []} />}
+      {set.duration_ms && <Player ref={player} setId={id} durationMs={set.duration_ms} rows={rows ?? []} scan={scanning ? scanMap?.windows : null} />}
       <div className="my-3 flex flex-wrap items-center gap-3">
         <input className="input !w-72" placeholder="Filter artist / title / label" value={filter} onChange={e => setFilter(e.target.value)} />
         <label className="flex items-center gap-1.5 text-sm text-mute"><input type="checkbox" checked={showPossible} onChange={e => setShowPossible(e.target.checked)} /> show candidates to review</label>

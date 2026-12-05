@@ -26,6 +26,23 @@ export function JobProgress({ job, onChange }: { job: Job; onChange?: () => void
           {(active || job.status === 'paused') && <button className="btn btn-ghost" onClick={() => act('cancel')} title="Cancel"><X size={14} /></button>}
         </div>
       </div>
+      {job.pass_planned != null && job.pass_planned > 0 && (() => {
+        const planned = job.pass_planned
+        const left = Math.min(pending, planned)
+        const doneInPass = planned - left
+        const pct = Math.round((doneInPass / planned) * 100)
+        const nPasses = job.passes?.length ?? 1
+        return (
+          <div>
+            <div className="mb-1 flex justify-between font-mono text-xs text-mute">
+              <span>pass {Math.min(job.pass_index + 1, nPasses)}/{nPasses} · {PHASES[job.phase] ?? job.phase}</span>
+              <span><b className="text-text">{doneInPass}</b>/{planned} windows · <b className="text-acid">{pct}%</b></span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded bg-panel2"><div className="h-full bg-acid transition-all" style={{ width: `${pct}%` }} /></div>
+            {nPasses > 1 && <div className="mt-1 text-[10px] text-mute">Later passes are planned from what earlier passes found, so their size is known only when they start.</div>}
+          </div>
+        )
+      })()}
       {/* Real counters only: windows queried in this pass vs still queued. No invented percentages. */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-xs text-mute sm:grid-cols-4">
         <span>windows done <b className="text-text">{done}</b></span>
