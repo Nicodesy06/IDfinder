@@ -1,8 +1,7 @@
 """Fetch a redistributable FFmpeg/FFprobe for the current OS into OUT_DIR (used by release CI).
 
-Windows/Linux: BtbN FFmpeg-Builds *LGPL* static builds. macOS: not fetched automatically (no verified
-LGPL arm64 static source chosen yet) -> the app uses a system FFmpeg (e.g. Homebrew) and shows setup
-instructions if missing. See docs/KNOWN_LIMITATIONS.md. Licence of the exact build must be verified per release.
+Windows/Linux: BtbN FFmpeg-Builds *LGPL* static builds. macOS: built from the official source tag by
+scripts/build_ffmpeg_macos.sh (LGPL, no Homebrew dylibs). See docs/KNOWN_LIMITATIONS.md. Licence of the exact build must be verified per release.
 """
 
 import io

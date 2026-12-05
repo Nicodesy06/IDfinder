@@ -32,6 +32,8 @@ def _candidates(name: str) -> list[Path]:
     found = shutil.which(name)
     if found:
         out.append(Path(found))
+    if sys.platform == "darwin":  # GUI apps get a minimal PATH without Homebrew/MacPorts
+        out += [Path(d) / exe for d in ("/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin")]
     return out
 
 

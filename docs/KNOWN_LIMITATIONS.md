@@ -8,5 +8,5 @@
 - Unknown clustering is a hint ("same unidentified audio"), never an identification; it compares at most 90 s from the middle of each region.
 - MusicBrainz enrichment applies only unambiguous matches; most underground/white-label IDs will stay unmatched.
 - macOS/Windows installers are built in CI but have not been launched on a real machine yet (Linux deb launched and smoke-tested).
-- FFmpeg bundling in release CI uses BtbN LGPL builds (Windows/Linux); not executed/verified locally. macOS relies on a system FFmpeg.
+- FFmpeg is bundled in all installers: BtbN LGPL builds (Windows/Linux), and an LGPL build compiled from the official FFmpeg tag in CI (macOS arm64, macOS 12+).
 - Unsigned builds: Windows SmartScreen / macOS Gatekeeper warnings are expected (no paid certificates).

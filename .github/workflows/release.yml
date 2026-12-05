@@ -32,14 +32,25 @@ jobs:
       - name: Linux deps
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf ffmpeg
-      - name: FFmpeg (macOS system build for tests)
+      - name: Cache macOS FFmpeg build
         if: runner.os == 'macOS'
-        run: brew install ffmpeg
+        id: ffcache
+        uses: actions/cache@v4
+        with:
+          path: packaging/ffmpeg
+          key: ffmpeg-macos-arm64-${{ hashFiles('scripts/build_ffmpeg_macos.sh') }}
+      - name: FFmpeg (LGPL, built from source) for bundling
+        if: runner.os == 'macOS' && steps.ffcache.outputs.cache-hit != 'true'
+        run: scripts/build_ffmpeg_macos.sh packaging/ffmpeg
       - name: FFmpeg (LGPL build) for bundling
+        if: runner.os != 'macOS'
+        shell: bash
+        run: python3 scripts/fetch_ffmpeg.py packaging/ffmpeg
+      - name: Use bundled FFmpeg for tests
         shell: bash
         run: |
-          python3 scripts/fetch_ffmpeg.py packaging/ffmpeg
-          echo "$GITHUB_WORKSPACE/packaging/ffmpeg" >> "$GITHUB_PATH"   # tests use the bundled binaries
+          ls -la packaging/ffmpeg
+          echo "$GITHUB_WORKSPACE/packaging/ffmpeg" >> "$GITHUB_PATH"
       - name: Frontend
         working-directory: frontend
         run: npm ci && npm run build
@@ -62,6 +73,9 @@ jobs:
           app=$(find desktop/src-tauri/target/release/bundle/macos -maxdepth 1 -name "*.app" | head -1)
           codesign --verify --deep --strict --verbose=2 "$app"
           codesign -dv "$app" 2>&1 | grep -E "Signature|Identifier"
+          ff=$(find "$app" -name ffmpeg -type f | head -1)
+          test -n "$ff" && "$ff" -hide_banner -version | head -1
+          env -i PATH=/usr/bin:/bin HOME="$HOME" "$(find "$app" -name djih-backend -type f -perm -u+x | head -1)" --health
       - name: Checksums
         shell: bash
         run: |
@@ -71,7 +85,7 @@ jobs:
           exts = {".deb", ".AppImage", ".exe", ".msi", ".dmg"}
           lines = []
           for p in sorted(pathlib.Path(".").rglob("*")):
-              if p.is_file() and p.suffix in exts:
+              if p.is_file() and p.suffix in exts and "tools" not in p.parts:
                   h = hashlib.sha256()
                   with p.open("rb") as f:
                       for b in iter(lambda: f.read(1 << 20), b""):
@@ -85,7 +99,7 @@ jobs:
           name: djih-${{ runner.os }}
           path: |
             desktop/src-tauri/target/release/bundle/**/*.deb
-            desktop/src-tauri/target/release/bundle/**/*.AppImage
+            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             desktop/src-tauri/target/release/bundle/**/*.exe
             desktop/src-tauri/target/release/bundle/**/*.msi
             desktop/src-tauri/target/release/bundle/**/*.dmg
@@ -97,7 +111,7 @@ jobs:
           draft: true
           files: |
             desktop/src-tauri/target/release/bundle/**/*.deb
-            desktop/src-tauri/target/release/bundle/**/*.AppImage
+            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             desktop/src-tauri/target/release/bundle/**/*.exe
             desktop/src-tauri/target/release/bundle/**/*.msi
             desktop/src-tauri/target/release/bundle/**/*.dmg

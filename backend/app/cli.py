@@ -20,7 +20,10 @@ def cmd_health(_a) -> int:
     from app import __version__
     from app.audio.ffmpeg import tool_version
 
-    info = {"ok": True, "version": __version__, "python": sys.version.split()[0], "ffmpeg": tool_version("ffmpeg")}
+    info = {"ok": True, "version": __version__, "python": sys.version.split()[0],
+            "ffmpeg": tool_version("ffmpeg"), "ffprobe": tool_version("ffprobe")}
+    if any(str(info[t]).startswith("unavailable") for t in ("ffmpeg", "ffprobe")):
+        info["ok"] = False  # the app cannot decode audio without them
     try:
         import numpy  # noqa: F401
         import scipy  # noqa: F401
