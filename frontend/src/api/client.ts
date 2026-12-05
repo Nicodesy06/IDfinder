@@ -151,6 +151,8 @@ export const plApi = {
   smartPreview: (rules: Rule) => req<{ total: number; items: PlItem[] }>('POST', '/api/v1/smart/preview?limit=100', { rules }),
   exportUrl: (id: string, fmt: string) => mediaUrl(`/api/v1/playlists/${id}/export?format=${fmt}`),
   patchTrack: (id: string, body: { favorite?: boolean; prepool?: boolean; reviewed?: boolean }) => req<unknown>('PATCH', `/api/v1/tracks/${id}`, body),
+  enrich: (id: string) => req<{ matched: boolean; updated?: string[]; message?: string }>('POST', `/api/v1/tracks/${id}/enrich`),
+  links: (id: string) => req<Record<string, { url: string; type: 'search' | 'verified' }>>('GET', `/api/v1/tracks/${id}/links`),
   importList: (file: File, fingerprint: boolean) => { const fd = new FormData(); fd.append('file', file); return req<{ added: number; skipped: number; fingerprinted: number; total: number }>('POST', `/api/v1/library/import-list?fingerprint=${fingerprint}`, fd) },
 }
 

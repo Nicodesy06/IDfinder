@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Check, Download, Pencil, Play, Plus, RefreshCw, X } from 'lucide-react'
-import { api, fmtTime, type Evidence, type Row } from '../api/client'
+import { api, fmtTime, plApi, type Evidence, type Row } from '../api/client'
 import { JobProgress } from '../components/JobProgress'
 import { Player, type PlayerHandle } from '../components/Player'
 import { AddToPlaylist } from '../components/AddToPlaylist'
@@ -133,6 +133,7 @@ function Detail({ row, player, onChange }: { row: Row; player: React.RefObject<P
           {ev.occurrence.alternatives.length > 0 && <div className="mt-2 text-xs"><div className="label">Alternatives</div>{ev.occurrence.alternatives.map((x, i) => <div key={i}>{x.artist} — {x.title} <span className="text-mute">({x.status})</span></div>)}</div>}
         </div>
       )}
+      {row.recording_id && <Links rid={row.recording_id} onChange={onChange} />}
       {!edit ? (
         <div className="flex flex-wrap gap-2">
           <button className="btn" onClick={() => act({ action: 'confirm' })}><Check size={14} />Confirm</button>
@@ -173,6 +174,27 @@ function AddManual({ setId, onDone, defaultStart, defaultEnd, region }: { setId:
         <button className="btn" onClick={() => setOpen(false)}>Cancel</button>
       </div>
       <ErrorBox error={err} />
+    </div>
+  )
+}
+
+function Links({ rid, onChange }: { rid: string; onChange: () => void }) {
+  const [links] = usePoll(() => plApi.links(rid), [rid])
+  const [msg, setMsg] = useState<string>()
+  return (
+    <div>
+      <div className="label mb-1">Listen / buy</div>
+      <div className="flex flex-wrap gap-1">
+        {links && Object.entries(links).map(([k, l]) => (
+          <a key={k} href={l.url} target="_blank" rel="noreferrer noopener" title={l.type === 'search' ? 'Search link (not a verified match)' : 'Verified link'}
+            className={`rounded border px-1.5 py-0.5 text-[11px] ${l.type === 'verified' ? 'border-ok/50 text-ok' : 'border-line text-mute hover:text-text'}`}>
+            {k.replace('_', ' ')}{l.type === 'search' ? ' ⌕' : ' ✓'}</a>
+        ))}
+      </div>
+      <button className="btn btn-ghost mt-1 !px-0 text-xs" onClick={async () => {
+        try { const r = await plApi.enrich(rid); setMsg(r.matched ? `MusicBrainz: updated ${r.updated?.join(', ') || 'nothing new'}` : r.message); onChange() } catch (e) { setMsg(String((e as Error).message)) }
+      }}>Enrich metadata (MusicBrainz)</button>
+      {msg && <div className="text-xs text-mute">{msg}</div>}
     </div>
   )
 }

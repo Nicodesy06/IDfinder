@@ -19,6 +19,8 @@ DEFAULT_PROVIDER_SETTINGS: dict[str, Any] = {
     "local": {"enabled": True},
     # Experimental external providers are OFF until the user explicitly opts in.
     "shazam": {"enabled": False, "accepted_terms": False, "min_interval_s": 6.0},
+    # Metadata only (artist/title/ISRC text). Off by default so local-only mode makes no network calls.
+    "musicbrainz": {"enabled": False},
 }
 
 
@@ -101,6 +103,14 @@ class AppContext:
                 else:
                     raise KeyError(name)
             return self._providers[name]
+
+    def musicbrainz(self):
+        from app.metadata.musicbrainz import MusicBrainzClient
+
+        with self._lock:
+            if getattr(self, "_mb", None) is None:
+                self._mb = MusicBrainzClient(self.settings.data_dir / "cache" / "musicbrainz")
+            return self._mb
 
     def register_provider(self, name: str, provider: RecognitionProvider) -> None:
         """Used by tests to inject mocks."""

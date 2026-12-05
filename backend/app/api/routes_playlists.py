@@ -197,3 +197,54 @@ async def import_list(request: Request, file: UploadFile, fingerprint: bool = Fa
     except ValueError as e:
         raise err(400, "parse_error", str(e)) from e
     return await asyncio.to_thread(importers.import_list, ctx, tracks, src, fingerprint)
+
+
+@router.post("/tracks/{rid}/enrich")
+def enrich_track(rid: str, request: Request):
+    """On-demand MusicBrainz enrichment (opt-in provider). Fills empty fields only; provenance recorded."""
+    from app.metadata.musicbrainz import enrich
+
+    ctx = C(request)
+    if not ctx.provider_settings()["musicbrainz"]["enabled"]:
+        raise err(400, "provider_disabled", "Enable MusicBrainz in Settings first (sends artist/title text only)")
+    with ctx.session() as s:
+        r = s.get(Recording, rid)
+        if not r:
+            raise err(404, "not_found", "recording not found")
+        artist, title, version, isrc = r.artist, r.title, r.version, r.isrc
+    try:
+        found = enrich(ctx.musicbrainz(), artist, title, version, isrc)
+    except Exception as e:  # network errors are reported, never turned into fake data
+        raise err(502, "provider_error", f"MusicBrainz unavailable: {e.__class__.__name__}") from e
+    with ctx.session() as s:
+        r = s.get(Recording, rid)
+        if not found:
+            return {"matched": False, "message": "no unambiguous MusicBrainz match"}
+        prov = dict(r.provenance or {})
+        changed = []
+        src = f"musicbrainz:{found['mbid']}"
+        for f in ("isrc", "label", "year", "duration_ms"):
+            if found.get(f) is not None and getattr(r, f) in (None, "") and prov.get(f) != "manual":
+                setattr(r, f, found[f])
+                prov[f] = src
+                changed.append(f)
+        if not r.mbid:
+            r.mbid = found["mbid"]
+            prov["mbid"] = src
+        extra = {k: found[k] for k in ("catalog_number", "release_title") if found.get(k)}
+        if extra:
+            r.links = {**(r.links or {}), **{f"_mb_{k}": v for k, v in extra.items()}}
+        r.provenance = prov
+        return {"matched": True, "mbid": found["mbid"], "updated": changed, "release": extra}
+
+
+@router.get("/tracks/{rid}/links")
+def track_links(rid: str, request: Request):
+    from app.catalog.links import all_links
+
+    with C(request).session() as s:
+        r = s.get(Recording, rid)
+        if not r:
+            raise err(404, "not_found", "recording not found")
+        verified = {k: v for k, v in (r.links or {}).items() if not k.startswith("_") and str(v).startswith("https://")}
+        return all_links(r.artist, r.title, r.version, verified, r.mbid)

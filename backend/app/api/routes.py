@@ -84,6 +84,9 @@ def status(request: Request):
                            else "experimental" if sh_ok else "not_installed"),
                  "enabled": ps["shazam"]["enabled"], "accepted_terms": ps["shazam"]["accepted_terms"],
                  "detail": "Unofficial endpoint: no authorisation guaranteed; opt-in only. " + sh_why},
+                {"name": "musicbrainz", "label": "MusicBrainz metadata", "external": True,
+                 "state": "ready" if ps["musicbrainz"]["enabled"] else "disabled", "enabled": ps["musicbrainz"]["enabled"],
+                 "detail": "Label/year/ISRC enrichment on demand. Sends artist/title text only (1 req/s, cached)."},
             ]}
 
 

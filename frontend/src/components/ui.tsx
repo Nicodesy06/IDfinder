@@ -19,6 +19,7 @@ const STATUS: Record<string, string> = {
   experimental: 'bg-warn/15 text-warn border-warn/40',
   empty: 'bg-panel2 text-mute border-line',
   not_installed: 'bg-panel2 text-mute border-line',
+  disabled: 'bg-panel2 text-mute border-line',
 }
 
 export function Badge({ status, children }: { status: string; children?: ReactNode }) {

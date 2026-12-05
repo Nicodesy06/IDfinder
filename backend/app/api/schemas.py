@@ -49,7 +49,7 @@ class UnknownPatch(BaseModel):
 
 
 class ProviderSettingsPatch(BaseModel):
-    name: Literal["local", "shazam"]
+    name: Literal["local", "shazam", "musicbrainz"]
     enabled: bool | None = None
     accepted_terms: bool | None = None
     min_interval_s: float | None = Field(default=None, ge=3.0, le=120.0)
