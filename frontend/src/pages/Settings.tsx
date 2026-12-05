@@ -32,6 +32,8 @@ export default function Settings() {
           </div>
         ))}
       </div>
+      <h2 className="label mb-2 mt-6">Watchlist rescans</h2>
+      <Watchlist />
       <h2 className="label mb-2 mt-6">Connected accounts</h2>
       <Accounts />
       <h2 className="label mb-2 mt-6">Maintenance</h2>
@@ -74,6 +76,23 @@ function Accounts() {
         {msg && <div className="text-xs text-info">{msg}</div>}
       </div>
       <div className="card p-4 text-xs text-mute">Spotify: subscription required (Development Mode needs the app owner's Premium) · SoundCloud: new API apps require Artist Pro · Soundiiz: export only (TXT/CSV, ≤200 tracks per transfer) · Apple Music / Deezer: links and exports only.</div>
+    </div>
+  )
+}
+
+function Watchlist() {
+  const [w, error, reload] = usePoll(() => api.watchlist(), [])
+  const [msg, setMsg] = useState<string>()
+  if (!w) return <ErrorBox error={error} />
+  const save = async (b: Parameters<typeof api.setWatchlist>[0]) => { await api.setWatchlist(b); reload() }
+  return (
+    <div className="card flex flex-wrap items-center gap-4 p-4 text-sm">
+      <label className="flex items-center gap-1.5"><input type="checkbox" checked={w.enabled} onChange={e => save({ enabled: e.target.checked })} />Rescan watchlisted unknowns automatically</label>
+      <label>every <input className="input !inline !w-20 !py-1" type="number" min={1} defaultValue={w.interval_hours} onBlur={e => { const v = Number(e.target.value); if (v >= 1 && v !== w.interval_hours) save({ interval_hours: v }) }} /> h</label>
+      <label>mode <select className="input !inline !w-auto !py-1" value={w.mode} onChange={e => save({ mode: e.target.value })}>{['fast', 'deep', 'hunter'].map(m => <option key={m}>{m}</option>)}</select></label>
+      <button className="btn btn-ghost" onClick={async () => { const r = await api.runWatchlist(); setMsg(`${r.job_ids.length} rescan(s) queued`) }}>Run now</button>
+      <span className="text-xs text-mute">Also re-queued whenever the library index changes. Uses only enabled providers and their quotas.</span>
+      {msg && <span className="text-xs text-info">{msg}</span>}
     </div>
   )
 }

@@ -459,6 +459,29 @@ def list_unknowns(request: Request, set_id: str | None = None, watchlist: bool |
         return out
 
 
+@router.get("/watchlist")
+def get_watchlist(request: Request):
+    from app.workers.watchlist import watchlist_config
+    return watchlist_config(C(request))
+
+
+@router.put("/watchlist")
+def put_watchlist(body: schemas.WatchlistSettings, request: Request):
+    from app.workers.watchlist import watchlist_config
+    ctx = C(request)
+    cur = ctx.get_kv("watchlist", {}) or {}
+    cur.update(body.model_dump(exclude_none=True))
+    ctx.set_kv("watchlist", cur)
+    return watchlist_config(ctx)
+
+
+@router.post("/watchlist/run")
+def run_watchlist(request: Request):
+    """Queue due watchlist rescans now (same rules as the scheduler)."""
+    from app.workers.watchlist import run_watchlist_once
+    return {"job_ids": run_watchlist_once(C(request))}
+
+
 @router.post("/unknowns/cluster")
 def cluster_unknown_regions(request: Request):
     """Group unknown regions across sets that share the same (unidentified) audio. Hint only."""

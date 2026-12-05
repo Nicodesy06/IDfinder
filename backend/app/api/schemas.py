@@ -108,3 +108,10 @@ class PushRequest(BaseModel):
 
 class ReviewChoice(BaseModel):
     video_id: str | None = Field(default=None, max_length=64)  # None = skip
+
+
+class WatchlistSettings(BaseModel):
+    enabled: bool | None = None
+    interval_hours: int | None = Field(default=None, ge=1, le=24 * 90)
+    max_jobs_per_run: int | None = Field(default=None, ge=1, le=100)
+    mode: Literal["fast", "deep", "hunter"] | None = None

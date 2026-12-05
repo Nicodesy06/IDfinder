@@ -7,6 +7,7 @@ import logging
 import os
 import socket
 import threading
+import time
 import uuid
 from datetime import datetime
 
@@ -107,8 +108,22 @@ class Worker:
         asyncio.run(ScanEngine(self.ctx, self.worker_id).run_job(job_id, should_stop=self._stop.is_set))
         return True
 
+    WATCHLIST_EVERY_S = 900
+
+    def _maybe_watchlist(self) -> None:
+        now = time.monotonic()
+        if now - getattr(self, "_last_watch", -1e9) < self.WATCHLIST_EVERY_S:
+            return
+        self._last_watch = now
+        from app.workers.watchlist import run_watchlist_once
+        try:
+            run_watchlist_once(self.ctx)
+        except Exception:  # noqa: BLE001
+            log.exception("watchlist scheduling failed")
+
     def _loop(self) -> None:
         while not self._stop.is_set():
+            self._maybe_watchlist()
             try:
                 busy = self.run_once()
             except Exception:  # noqa: BLE001
