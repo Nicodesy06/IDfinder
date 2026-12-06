@@ -38,6 +38,7 @@ log = logging.getLogger(__name__)
 
 NO_MATCH_TTL_EXTERNAL = timedelta(days=30)
 MAX_TRIES = 3
+LOCAL_FIRST_BONUS = 1000
 LEASE = timedelta(seconds=60)
 
 
@@ -175,7 +176,9 @@ class ScanEngine:
             queried = self._queried_starts(s, job, pname)
             focus = (job.options or {}).get("focus")
             if pass_name == "coarse":
-                specs = planner.coarse_windows(dur, win, cfg["gap_spacing_ms"] if focus else cfg["step_ms"])
+                step = cfg["gap_spacing_ms"] if focus else (
+                    max(cfg["step_ms"], cfg.get("ext_step_ms", 0)) if caps.external else cfg["step_ms"])
+                specs = planner.coarse_windows(dur, win, step)
             elif pass_name == "gap":
                 specs = planner.gap_windows(regions, queried, win, cfg["gap_spacing_ms"], dur,
                                             budget=min(ext_left, 400))
@@ -209,8 +212,11 @@ class ScanEngine:
                 if (sp.start_ms, sp.duration_ms, sp.transform) in existing:
                     continue
                 existing.add((sp.start_ms, sp.duration_ms, sp.transform))
+                # local (free, fast) windows first: external providers are then skipped where the
+                # library already identified the audio
+                prio = sp.priority + (0 if caps.external else LOCAL_FIRST_BONUS)
                 s.add(ScanWindow(job_id=job.id, pass_name=pass_name, start_ms=sp.start_ms, duration_ms=sp.duration_ms,
-                                 transform=sp.transform, provider=pname, priority=sp.priority))
+                                 transform=sp.transform, provider=pname, priority=prio))
                 total += 1
         s.flush()
         return total
@@ -231,6 +237,11 @@ class ScanEngine:
                 RecognitionAttempt.status.in_([Status.MATCH.value, Status.NO_MATCH.value]),
                 (RecognitionAttempt.expires_at.is_(None)) | (RecognitionAttempt.expires_at > utcnow()),
             ).order_by(RecognitionAttempt.created_at.desc()).limit(1))
+            if cached is None and caps.external and self._covered_locally(s, job, w.start_ms, w.duration_ms):
+                w.status = "skipped"
+                w.result_status = "COVERED_LOCAL"
+                self._bump(job, "skipped_covered")
+                return "skipped"
             if cached is None and caps.external and job.external_used >= job.external_budget:
                 w.status = "skipped"
                 w.result_status = "BUDGET_EXHAUSTED"
@@ -247,6 +258,7 @@ class ScanEngine:
             raw_score = cached.raw_score
         else:
             channel_mode, speed = tf.parse(win[2])
+            t0 = time.monotonic()
             try:
                 pcm = decode_pcm(asset_path, win[0], win[1], sr=caps.sample_rate, channel_mode=channel_mode)
                 pcm = tf.invert_speed(pcm, speed)
@@ -259,6 +271,7 @@ class ScanEngine:
                 res = RecognitionResult(Status.UNSUPPORTED, w.provider, error=f"decode: {e}")
             status, candidates, retry_after, raw_score = res.status, res.candidates, res.retry_after_s, res.raw_score
             err_text = res.error
+            elapsed_ms = int((time.monotonic() - t0) * 1000)  # includes provider pacing: real wall time
             with self.ctx.session() as s:
                 expires = None
                 if status == Status.NO_MATCH and caps.external:
@@ -277,6 +290,9 @@ class ScanEngine:
             w.result_status = status.value
             if cache_hit:
                 self._bump(job, "cache_hits")
+            else:
+                self._bump(job, f"t_{w.provider}_ms", elapsed_ms)
+                self._bump(job, f"n_{w.provider}")
             if status == Status.RATE_LIMITED:
                 job.status = "rate_limited"
                 opts = dict(job.options or {})
@@ -315,6 +331,18 @@ class ScanEngine:
             else:
                 self._bump(job, "unsupported")
         return status.value
+
+    def _covered_locally(self, s: Session, job: ScanJob, start_ms: int, dur_ms: int) -> bool:
+        """True if confirmed/likely evidence from the local library already explains this window."""
+        key = (job.id, job.pass_index, int((job.counters or {}).get("matches", 0)))
+        if getattr(self, "_cov_key", None) != key:
+            dur = s.get(AudioAsset, s.get(DJSet, job.set_id).asset_id).duration_ms
+            segs = self._segments(s, job.set_id, dur)
+            self._cov = [(x.first_ms, x.last_end_ms) for x in segs
+                         if x.status == "manual" or (x.status in ("confirmed", "likely") and "local" in x.providers)]
+            self._cov_key = key
+        end = start_ms + dur_ms
+        return any(a <= start_ms and end <= b + 2_000 for a, b in self._cov)
 
     @staticmethod
     def _bump(job: ScanJob, key: str, n: int = 1) -> None:
@@ -568,6 +596,12 @@ def _sync_unknowns(s: Session, set_id: str, job: ScanJob | None, regions: list[t
         elif not touched:
             s.delete(u)
     s.flush()
+
+
+def pending_by_provider(s: Session, job_id: str) -> dict[str, int]:
+    rows = s.execute(select(ScanWindow.provider, func.count()).where(
+        ScanWindow.job_id == job_id, ScanWindow.status == "pending").group_by(ScanWindow.provider)).all()
+    return {k: v for k, v in rows}
 
 
 def count_windows(s: Session, job_id: str) -> dict[str, int]:

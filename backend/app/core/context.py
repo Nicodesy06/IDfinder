@@ -104,6 +104,12 @@ class AppContext:
                     raise KeyError(name)
             return self._providers[name]
 
+    def apply_provider_interval(self, name: str, seconds: float) -> None:
+        with self._lock:
+            p = self._providers.get(name)
+            if p is not None and hasattr(p, "min_interval_s"):
+                p.min_interval_s = max(3.0, float(seconds))
+
     def musicbrainz(self):
         from app.metadata.musicbrainz import MusicBrainzClient
 

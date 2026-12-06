@@ -43,6 +43,27 @@ export function JobProgress({ job, onChange }: { job: Job; onChange?: () => void
           </div>
         )
       })()}
+      {(() => {
+        // ETA from measured wall time per request (includes provider pacing); shown only once measured
+        const pend = job.pending_by_provider ?? {}
+        let ms = 0, known = true, any = false
+        for (const [p, n] of Object.entries(pend)) {
+          if (!n) continue
+          any = true
+          const cnt = c[`n_${p}`] ?? 0
+          if (!cnt) { known = false; continue }
+          ms += n * ((c[`t_${p}_ms`] ?? 0) / cnt)
+        }
+        const avgSh = c.n_shazam ? (c.t_shazam_ms ?? 0) / c.n_shazam / 1000 : null
+        if (!any && avgSh == null) return null
+        return (
+          <div className="flex flex-wrap gap-x-4 font-mono text-xs text-mute">
+            {any && known && <span><b className="text-text">{ms < 60000 ? '< 1 min' : ms < 3600000 ? `≈ ${Math.round(ms / 60000)} min` : `≈ ${Math.floor(ms / 3600000)} h ${Math.round((ms % 3600000) / 60000)} min`}</b> left in this pass</span>}
+            {avgSh != null && <span>Shazam: {avgSh.toFixed(1)} s per request</span>}
+            {(c.skipped_covered ?? 0) > 0 && <span>{c.skipped_covered} Shazam request(s) saved (already found in your library)</span>}
+          </div>
+        )
+      })()}
       {/* Real counters only: windows queried in this pass vs still queued. No invented percentages. */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-xs text-mute sm:grid-cols-4">
         <span>windows done <b className="text-text">{done}</b></span>

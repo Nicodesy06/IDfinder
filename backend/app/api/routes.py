@@ -36,7 +36,7 @@ from app.library.export import FORMATS, export_set, tracklist_rows
 from app.library.recordings import get_or_create_recording
 from app.recognition import planner
 from app.recognition.shazam_provider import ShazamIOProvider
-from app.workers.scan_engine import count_windows, create_job, persist_fusion
+from app.workers.scan_engine import count_windows, create_job, pending_by_provider, persist_fusion
 
 router = APIRouter()
 
@@ -49,13 +49,14 @@ def err(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status, {"code": code, "message": message})
 
 
-def job_dict(j: ScanJob, windows: dict[str, int] | None = None) -> dict:
+def job_dict(j: ScanJob, windows: dict[str, int] | None = None, pending: dict[str, int] | None = None) -> dict:
     c = {k: v for k, v in (j.counters or {}).items() if not k.startswith("tries_")}
     return {"id": j.id, "set_id": j.set_id, "mode": j.mode, "status": j.status, "phase": j.phase,
             "pass_index": j.pass_index, "providers": j.providers, "counters": c, "windows": windows or {},
             "external_budget": j.external_budget, "external_used": j.external_used, "error": j.error,
             "retry_at": (j.options or {}).get("retry_at"), "requested_action": j.requested_action,
             "last_error": (j.options or {}).get("last_error"),
+            "pending_by_provider": pending or {},
             "passes": planner.MODES.get(j.mode, {}).get("passes", []),
             "pass_planned": (j.counters or {}).get(f"pass_{j.pass_index}_{j.phase}_windows"),
             "created_at": j.created_at.isoformat() + "Z", "updated_at": j.updated_at.isoformat() + "Z",
@@ -63,12 +64,12 @@ def job_dict(j: ScanJob, windows: dict[str, int] | None = None) -> dict:
 
 
 def set_dict(st: DJSet, a: AudioAsset | None, src: Source | None, latest: ScanJob | None = None,
-             windows: dict[str, int] | None = None) -> dict:
+             windows: dict[str, int] | None = None, pending: dict[str, int] | None = None) -> dict:
     return {"id": st.id, "title": st.title, "dj": st.dj, "notes": st.notes, "created_at": st.created_at.isoformat() + "Z",
             "duration_ms": a.duration_ms if a else None, "asset_id": a.id if a else None,
             "codec": a.codec if a else None, "peaks_ready": a.peaks_ready if a else False,
             "source": {"kind": src.kind, "url": src.url, "platform": src.platform} if src else None,
-            "latest_job": job_dict(latest, windows) if latest else None}
+            "latest_job": job_dict(latest, windows, pending) if latest else None}
 
 
 # ---------------------------------------------------------------- status / settings
@@ -89,6 +90,7 @@ def status(request: Request):
                  "state": ("ready" if sh_ok and ps["shazam"]["enabled"] and ps["shazam"]["accepted_terms"]
                            else "experimental" if sh_ok else "not_installed"),
                  "enabled": ps["shazam"]["enabled"], "accepted_terms": ps["shazam"]["accepted_terms"],
+                 "min_interval_s": float(ps["shazam"].get("min_interval_s", 6.0)),
                  "detail": "Unofficial endpoint: no authorisation guaranteed; opt-in only. " + sh_why},
                 {"name": "musicbrainz", "label": "MusicBrainz metadata", "external": True,
                  "state": "ready" if ps["musicbrainz"]["enabled"] else "disabled", "enabled": ps["musicbrainz"]["enabled"],
@@ -109,6 +111,8 @@ def patch_provider(body: schemas.ProviderSettingsPatch, request: Request):
         raise err(400, "terms_required", "Read PROVIDER_LIMITATIONS and accept the conditions before enabling")
     stored[body.name] = cur
     ctx.set_kv("providers", stored)
+    if body.name == "shazam" and body.min_interval_s is not None:
+        ctx.apply_provider_interval("shazam", body.min_interval_s)  # running scans pick it up immediately
     return ctx.provider_settings()
 
 
@@ -142,7 +146,8 @@ def get_set(set_id: str, request: Request):
         latest = s.scalar(select(ScanJob).where(ScanJob.set_id == st.id).order_by(ScanJob.created_at.desc()).limit(1))
         return set_dict(st, s.get(AudioAsset, st.asset_id) if st.asset_id else None,
                         s.get(Source, st.source_id) if st.source_id else None, latest,
-                        count_windows(s, latest.id) if latest else None)
+                        count_windows(s, latest.id) if latest else None,
+                        pending_by_provider(s, latest.id) if latest else None)
 
 
 @router.get("/sets/{set_id}/scan-map")
@@ -385,7 +390,7 @@ def list_jobs(request: Request, status: str | None = None, limit: int = Query(10
             stmt = stmt.where(ScanJob.status == status)
         out = []
         for j in s.scalars(stmt):
-            d = job_dict(j, count_windows(s, j.id))
+            d = job_dict(j, count_windows(s, j.id), pending_by_provider(s, j.id))
             st = s.get(DJSet, j.set_id)
             d["set_title"] = st.title if st else None
             out.append(d)
@@ -399,7 +404,7 @@ def get_job(job_id: str, request: Request):
         j = s.get(ScanJob, job_id)
         if not j:
             raise err(404, "not_found", "job not found")
-        return job_dict(j, count_windows(s, j.id))
+        return job_dict(j, count_windows(s, j.id), pending_by_provider(s, j.id))
 
 
 @router.post("/jobs/{job_id}/{action}")
@@ -440,7 +445,7 @@ async def job_events(job_id: str, request: Request):
                 if not j:
                     yield {"event": "error", "data": json.dumps({"message": "job not found"})}
                     break
-                d = job_dict(j, count_windows(s, j.id))
+                d = job_dict(j, count_windows(s, j.id), pending_by_provider(s, j.id))
             payload = json.dumps(d)
             if payload != last:
                 yield {"event": "progress", "data": payload}

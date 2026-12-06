@@ -54,7 +54,7 @@ export interface Job {
   providers: string[]; counters: Counters; windows: Record<string, number>; external_budget: number
   external_used: number; error: string | null; retry_at: string | null; requested_action: string | null
   created_at: string; updated_at: string; finished_at: string | null
-  passes?: string[]; pass_planned?: number | null; last_error?: string | null
+  passes?: string[]; pass_planned?: number | null; last_error?: string | null; pending_by_provider?: Record<string, number>
 }
 export type ScanWin = [number, number, 'pending' | 'match' | 'no_match' | 'error' | 'skipped']
 export interface DJSet {
@@ -133,7 +133,7 @@ export const api = {
   tracks: (q?: string) => req<Track[]>('GET', `/api/v1/tracks${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   library: (q?: string) => req<{ total: number; items: { id: string; artist: string | null; title: string | null; version: string | null; label: string | null; year: number | null; bpm: number | null; key: string | null; duration_ms: number | null; path: string }[] }>('GET', `/api/v1/library${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   indexLibrary: (paths: string[]) => req<{ added: number; skipped: number; failed: number; errors: string[] }>('POST', '/api/v1/library/index', { paths }),
-  setProvider: (body: { name: string; enabled?: boolean; accepted_terms?: boolean }) => req<unknown>('PUT', '/api/v1/settings/providers', body),
+  setProvider: (body: { name: string; enabled?: boolean; accepted_terms?: boolean; min_interval_s?: number }) => req<unknown>('PUT', '/api/v1/settings/providers', body),
   backup: () => req<{ path: string; size: number }>('POST', '/api/v1/maintenance/backup'),
   diagnostics: () => req<Record<string, string | number>>('GET', '/api/v1/maintenance/diagnostics'),
   exportUrl: (id: string, fmt: string) => mediaUrl(`/api/v1/sets/${id}/export?format=${fmt}`),

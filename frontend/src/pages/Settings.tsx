@@ -23,6 +23,15 @@ export default function Settings() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 font-semibold">{p.label} <Badge status={p.state} />{p.external && <span className="text-[10px] uppercase text-warn">sends audio fingerprints over the network</span>}</div>
               <div className="text-xs text-mute">{p.detail}</div>
+              {p.name === 'shazam' && p.state !== 'not_installed' && (
+                <label className="mt-2 flex flex-wrap items-center gap-2 text-xs text-mute">pause between requests
+                  <select className="input !inline !w-auto !py-0.5 text-xs" value={String((p as { min_interval_s?: number }).min_interval_s ?? 6)}
+                    onChange={async e => { await api.setProvider({ name: 'shazam', min_interval_s: Number(e.target.value) }); reload() }}>
+                    {[3, 4, 5, 6, 8, 10].map(v => <option key={v} value={v}>{v} s{v === 6 ? ' (default)' : v === 3 ? ' (fastest, higher block risk)' : ''}</option>)}
+                  </select>
+                  <span>Shorter = faster scans; if Shazam starts refusing, the scan pauses by itself and resumes later.</span>
+                </label>
+              )}
             </div>
             {p.name === 'shazam' ? (
               p.enabled ? <button className="btn" onClick={() => toggle('shazam', false)}>Disable</button>

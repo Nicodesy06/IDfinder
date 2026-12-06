@@ -6,10 +6,13 @@ from dataclasses import dataclass
 
 MODES = {
     # step = coarse spacing; gap_spacing = deep spacing; passes in order. Initial experimental values.
-    "fast": {"step_ms": 50_000, "gap_spacing_ms": 15_000, "passes": ["coarse"], "ext_budget_per_hour": 90},
-    "deep": {"step_ms": 30_000, "gap_spacing_ms": 10_000, "passes": ["coarse", "gap", "boundary", "gap"],
-             "ext_budget_per_hour": 240},
-    "hunter": {"step_ms": 20_000, "gap_spacing_ms": 7_000,
+    # ext_step_ms: coarse spacing for rate-limited external providers (one probe per ~track; later passes refine
+    # only where needed). Local fingerprinting is cheap and keeps the dense step.
+    "fast": {"step_ms": 50_000, "ext_step_ms": 60_000, "gap_spacing_ms": 15_000, "passes": ["coarse"],
+             "ext_budget_per_hour": 90},
+    "deep": {"step_ms": 30_000, "ext_step_ms": 60_000, "gap_spacing_ms": 10_000,
+             "passes": ["coarse", "gap", "boundary", "gap"], "ext_budget_per_hour": 240},
+    "hunter": {"step_ms": 20_000, "ext_step_ms": 45_000, "gap_spacing_ms": 7_000,
                "passes": ["coarse", "gap", "boundary", "recovery", "extend", "gap", "recheck"],
                "ext_budget_per_hour": 420},
 }

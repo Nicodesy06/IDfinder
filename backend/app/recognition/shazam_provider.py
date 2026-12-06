@@ -19,6 +19,9 @@ SHAZAM_WINDOW_MS = 12_000
 SHAZAM_SR = 16_000
 
 
+REQUEST_TIMEOUT_S = 25.0
+
+
 def parse_shazam_response(data: Any) -> RecognitionResult:
     """Robust parsing: tolerate missing track / matches / offset."""
     if not isinstance(data, dict):
@@ -96,7 +99,12 @@ class ShazamIOProvider:
             self._last = time.monotonic()
             try:
                 client = await self._get_client()
-                data = await client.recognize(encode_wav_bytes(sample.pcm, sample.sr))
+                # hard per-request limit: aiohttp's default (5 min + internal retries) could stall a scan
+                data = await asyncio.wait_for(client.recognize(encode_wav_bytes(sample.pcm, sample.sr)),
+                                              timeout=REQUEST_TIMEOUT_S)
+            except TimeoutError:
+                return RecognitionResult(Status.TRANSIENT_ERROR, "shazam",
+                                         error=f"no answer within {REQUEST_TIMEOUT_S:.0f} s (timeout)")
             except Exception as e:
                 msg = str(e)
                 if "429" in msg or "rate" in msg.lower():
