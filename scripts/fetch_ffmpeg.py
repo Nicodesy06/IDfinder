@@ -1,24 +1,24 @@
 """Fetch a redistributable FFmpeg/FFprobe for the current OS into OUT_DIR (used by release CI).
 
-Windows/Linux: BtbN FFmpeg-Builds *LGPL* static builds. macOS: built from the official source tag by
+Windows/Linux: FFmpeg-Builds (formerly BtbN) *LGPL* static builds. macOS: built from the official source tag by
 scripts/build_ffmpeg_macos.sh (LGPL, no Homebrew dylibs). See docs/KNOWN_LIMITATIONS.md. Licence of the exact build must be verified per release.
 """
 
 import io
 import json
 import os
-import re
-import time
 import platform
+import re
 import shutil
 import sys
 import tarfile
+import time
 import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
 
-API = "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases?per_page=10"
+API = "https://api.github.com/repos/FFmpeg-Builds/FFmpeg-Builds/releases?per_page=10"
 out = Path(sys.argv[1] if len(sys.argv) > 1 else "packaging/ffmpeg")
 out.mkdir(parents=True, exist_ok=True)
 system = platform.system()
