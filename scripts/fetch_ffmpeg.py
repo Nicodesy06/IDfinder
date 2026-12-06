@@ -5,27 +5,68 @@ scripts/build_ffmpeg_macos.sh (LGPL, no Homebrew dylibs). See docs/KNOWN_LIMITAT
 """
 
 import io
+import json
+import os
+import re
+import time
 import platform
 import shutil
 import sys
 import tarfile
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
 
-BASE = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/"
+API = "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases?per_page=10"
 out = Path(sys.argv[1] if len(sys.argv) > 1 else "packaging/ffmpeg")
 out.mkdir(parents=True, exist_ok=True)
 system = platform.system()
 if system == "Windows":
-    name = "ffmpeg-master-latest-win64-lgpl.zip"
+    plat, ext = "win64", ".zip"
 elif system == "Linux" and platform.machine() in ("x86_64", "AMD64"):
-    name = "ffmpeg-master-latest-linux64-lgpl.tar.xz"
+    plat, ext = "linux64", ".tar.xz"
 else:
     print(f"No automatic FFmpeg bundle for {system}/{platform.machine()}; relying on system FFmpeg.")
     sys.exit(0)
-print("downloading", BASE + name)
-data = urllib.request.urlopen(BASE + name, timeout=300).read()  # noqa: S310 - fixed https URL
+# Prefer the stable 7.1 branch (same as the macOS build), LGPL, static; fall back to master. The "latest"
+# release is re-created daily, so assets are looked up through the API instead of a fixed URL.
+PATTERNS = [re.compile(rf"^ffmpeg-n7\.1[\w.-]*-{plat}-lgpl-7\.1{re.escape(ext)}$"),
+            re.compile(rf"^ffmpeg-master-latest-{plat}-lgpl{re.escape(ext)}$")]
+
+
+def _get(url: str, timeout: int = 60) -> bytes:
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "djih-build"})
+    tok = os.environ.get("GITHUB_TOKEN")
+    if tok and url.startswith("https://api.github.com/"):
+        req.add_header("Authorization", f"Bearer {tok}")
+    return urllib.request.urlopen(req, timeout=timeout).read()  # noqa: S310 - fixed https hosts
+
+
+def _find_asset() -> tuple[str, str]:
+    releases = json.loads(_get(API))
+    seen: list[str] = []
+    for pat in PATTERNS:
+        for rel in releases:
+            for a in rel.get("assets", []):
+                seen.append(a["name"])
+                if pat.match(a["name"]):
+                    return a["name"], a["browser_download_url"]
+    raise SystemExit("no matching FFmpeg asset; available: " + ", ".join(sorted(set(seen))[:40]))
+
+
+data = b""
+for attempt in range(1, 5):
+    try:
+        name, url = _find_asset()
+        print("downloading", url)
+        data = _get(url, timeout=600)
+        break
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+        print(f"attempt {attempt} failed: {e}")
+        if attempt == 4:
+            raise
+        time.sleep(20 * attempt)
 wanted = {"ffmpeg", "ffprobe", "ffmpeg.exe", "ffprobe.exe", "LICENSE.txt"}
 if name.endswith(".zip"):
     with zipfile.ZipFile(io.BytesIO(data)) as z:

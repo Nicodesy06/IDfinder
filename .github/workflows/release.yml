@@ -45,6 +45,8 @@ jobs:
       - name: FFmpeg (LGPL build) for bundling
         if: runner.os != 'macOS'
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/fetch_ffmpeg.py packaging/ffmpeg
       - name: FFmpeg for tests (macOS; the LGPL build decodes only, tests also encode MP3 fixtures)
         if: runner.os == 'macOS'
