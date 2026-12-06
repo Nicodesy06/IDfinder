@@ -116,6 +116,17 @@ def patch_provider(body: schemas.ProviderSettingsPatch, request: Request):
     return ctx.provider_settings()
 
 
+@router.post("/settings/providers/shazam/test")
+async def shazam_connection_test(request: Request):
+    """Where does the connection to Shazam stall? Only after opt-in (it contacts the service)."""
+    ctx = C(request)
+    ps = ctx.provider_settings()["shazam"]
+    if not (ps["enabled"] and ps["accepted_terms"]):
+        raise err(400, "not_enabled", "enable ShazamIO (opt-in) first")
+    from app.recognition.shazam_provider import connection_test
+    return await connection_test()
+
+
 # ---------------------------------------------------------------- sets
 @router.get("/sets")
 def list_sets(request: Request, q: str | None = None, limit: int = Query(200, le=1000), offset: int = 0):

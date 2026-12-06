@@ -32,6 +32,7 @@ export default function Settings() {
                   <span>Shorter = faster scans; if Shazam starts refusing, the scan pauses by itself and resumes later.</span>
                 </label>
               )}
+              {p.name === 'shazam' && p.enabled && <ShazamTest />}
             </div>
             {p.name === 'shazam' ? (
               p.enabled ? <button className="btn" onClick={() => toggle('shazam', false)}>Disable</button>
@@ -103,6 +104,33 @@ function Watchlist() {
       <button className="btn btn-ghost" onClick={async () => { const r = await api.runWatchlist(); setMsg(`${r.job_ids.length} rescan(s) queued`) }}>Run now</button>
       <span className="text-xs text-mute">Also re-queued whenever the library index changes. Uses only enabled providers and their quotas.</span>
       {msg && <span className="text-xs text-info">{msg}</span>}
+    </div>
+  )
+}
+
+const STEP_LABEL: Record<string, string> = { dns: 'Find server (DNS)', tls: 'Secure connection (TLS)', request: 'Shazam answer' }
+
+function ShazamTest() {
+  const [busy, setBusy] = useState(false)
+  const [res, setRes] = useState<Awaited<ReturnType<typeof api.testShazam>> | null>(null)
+  const [err, setErr] = useState<unknown>()
+  return (
+    <div className="mt-2 text-xs">
+      <button className="btn btn-ghost !py-0.5 text-xs" disabled={busy} onClick={async () => {
+        setBusy(true); setErr(undefined); setRes(null)
+        try { setRes(await api.testShazam()) } catch (e) { setErr(e) } finally { setBusy(false) }
+      }}>{busy ? 'Testing… (up to ~40 s)' : 'Test connection to Shazam'}</button>
+      <ErrorBox error={err} />
+      {res && (
+        <div className="mt-1 space-y-0.5 font-mono">
+          {res.steps.map(st => (
+            <div key={st.step} className={st.ok ? 'text-ok' : 'text-bad'}>
+              {st.ok ? '✓' : '✗'} {STEP_LABEL[st.step] ?? st.step} — {(st.ms / 1000).toFixed(1)} s — <span className="break-all text-mute">{st.detail}</span>
+            </div>
+          ))}
+          <div className="text-mute">Sends a synthetic test tone, never your audio.</div>
+        </div>
+      )}
     </div>
   )
 }

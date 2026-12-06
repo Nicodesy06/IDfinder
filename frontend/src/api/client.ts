@@ -133,6 +133,7 @@ export const api = {
   tracks: (q?: string) => req<Track[]>('GET', `/api/v1/tracks${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   library: (q?: string) => req<{ total: number; items: { id: string; artist: string | null; title: string | null; version: string | null; label: string | null; year: number | null; bpm: number | null; key: string | null; duration_ms: number | null; path: string }[] }>('GET', `/api/v1/library${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   indexLibrary: (paths: string[]) => req<{ added: number; skipped: number; failed: number; errors: string[] }>('POST', '/api/v1/library/index', { paths }),
+  testShazam: () => req<{ ok: boolean; steps: { step: string; ok: boolean; ms: number; detail: string }[] }>('POST', '/api/v1/settings/providers/shazam/test'),
   setProvider: (body: { name: string; enabled?: boolean; accepted_terms?: boolean; min_interval_s?: number }) => req<unknown>('PUT', '/api/v1/settings/providers', body),
   backup: () => req<{ path: string; size: number }>('POST', '/api/v1/maintenance/backup'),
   diagnostics: () => req<Record<string, string | number>>('GET', '/api/v1/maintenance/diagnostics'),

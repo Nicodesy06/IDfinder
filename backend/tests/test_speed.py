@@ -62,3 +62,29 @@ def test_shazam_request_timeout(monkeypatch):
     res = asyncio.run(p.recognize(Sample(pcm=np.zeros(16000, np.float32), sr=16000, start_ms=0, duration_ms=1000,
                                          transform="none", asset_sha256="x")))
     assert res.status.value == "TRANSIENT_ERROR" and "timeout" in res.error
+
+
+def test_consecutive_failures_pause_instead_of_hammering(monkeypatch):
+    import numpy as np
+
+    created = []
+
+    class Hang:
+        def __init__(self):
+            created.append(self)
+
+        async def recognize(self, data):
+            await asyncio.sleep(30)
+
+    monkeypatch.setattr(shazam_provider, "REQUEST_TIMEOUT_S", 0.05)
+    p = ShazamIOProvider(min_interval_s=0.0, client_factory=Hang)
+    smp = Sample(pcm=np.zeros(16000, np.float32), sr=16000, start_ms=0, duration_ms=1000, transform="none",
+                 asset_sha256="x")
+
+    async def run3():
+        return [await p.recognize(smp) for _ in range(3)]
+
+    r = asyncio.run(run3())
+    assert [x.status.value for x in r] == ["TRANSIENT_ERROR", "TRANSIENT_ERROR", "RATE_LIMITED"]
+    assert r[2].retry_after_s == shazam_provider.UNREACHABLE_PAUSE_S and "not answering" in r[2].error
+    assert len(created) == 3  # a fresh connection after every failure (dead keep-alive sockets)
